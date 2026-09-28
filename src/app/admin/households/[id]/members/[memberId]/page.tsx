@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/auth";
+import { UUID_RE } from "@/lib/validate";
+import type { Member } from "@/lib/types";
+import { deleteMember } from "@/app/actions/family";
+import { ActionButton } from "@/components/ActionButton";
+import { MemberForm } from "@/components/MemberForm";
+import { PageHeader } from "@/components/PageHeader";
+
+export const metadata: Metadata = { title: "Edit member" };
+
+export default async function AdminEditMember({ params }: PageProps<"/admin/households/[id]/members/[memberId]">) {
+  const { id, memberId } = await params;
+  if (!UUID_RE.test(id) || !UUID_RE.test(memberId)) notFound();
+  const { supabase } = await requireAdmin();
+  const { data: m } = await supabase.from("members").select("*").eq("id", memberId).eq("household_id", id).maybeSingle<Member>();
+  if (!m) notFound();
+  return (
+    <>
+      <PageHeader title={m.full_name} subtitle="Edit details" back={`/admin/households/${id}`} />
+      <div className="card"><MemberForm member={m} householdId={id} context="admin" /></div>
+      <div className="mt-6">
+        <ActionButton action={deleteMember} fields={{ member_id: m.id, context: "admin" }} label="Remove this member"
+          pendingLabel="Removing…" className="btn w-full text-red-700 hover:bg-red-50" />
+      </div>
+    </>
+  );
+}

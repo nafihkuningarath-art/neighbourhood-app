@@ -1,0 +1,82 @@
+export type Role = "resident" | "admin";
+export type Status = "pending" | "approved" | "rejected";
+
+export type Profile = {
+  id: string;
+  full_name: string;
+  mobile: string;
+  role: Role;
+  status: Status;
+  is_active: boolean;
+  consent_given: boolean;
+  approved_by: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Household = {
+  id: string;
+  owner_id: string;
+  house_name: string;
+  house_number: string;
+  address: string | null;
+  local_area: string | null;
+  extra_contact: string | null;
+  family_code: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Member = {
+  id: string;
+  household_id: string;
+  full_name: string;
+  date_of_birth: string | null;
+  gender: "Male" | "Female" | "Other" | null;
+  relation: string;
+  mobile: string | null;
+  occupation: string | null;
+  notes: string | null;
+  blood_group: BloodGroup | null;
+  is_volunteer: boolean;
+  volunteer_skills: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+
+export type Announcement = {
+  id: string; title: string; body: string; is_pinned: boolean; created_at: string;
+};
+
+export type EventItem = {
+  id: string; title: string; description: string | null; starts_at: string; location: string | null; created_at: string;
+};
+
+export const CONTACT_CATEGORIES = ["Ambulance", "Hospital", "Police", "Fire", "Committee", "Electricity", "Water", "Other"] as const;
+export type EmergencyContact = {
+  id: string; name: string; category: (typeof CONTACT_CATEGORIES)[number]; phone: string; notes: string | null; sort_order: number;
+};
+
+export const COMPLAINT_CATEGORIES = ["Street light", "Water", "Road", "Waste", "Drainage", "Electricity", "Other"] as const;
+export const COMPLAINT_STATUSES = ["open", "in_progress", "resolved"] as const;
+export type ComplaintStatus = (typeof COMPLAINT_STATUSES)[number];
+export const STATUS_LABEL: Record<ComplaintStatus, string> = { open: "Open", in_progress: "In progress", resolved: "Solved" };
+export type Complaint = {
+  id: string; household_id: string; category: string; title: string; description: string | null;
+  status: ComplaintStatus; admin_note: string | null; created_at: string; updated_at: string;
+};
+
+/** What every form action returns to the screen */
+export type FormState = { error?: string; ok?: string; values?: Record<string, string> } | undefined;
+
+export const RELATIONS = [
+  "Head of family", "Wife", "Husband", "Son", "Daughter", "Father", "Mother",
+  "Brother", "Sister", "Grandfather", "Grandmother", "Grandson", "Granddaughter",
+  "Son-in-law", "Daughter-in-law", "Other",
+] as const;
+
+export const GENDERS = ["Male", "Female", "Other"] as const;

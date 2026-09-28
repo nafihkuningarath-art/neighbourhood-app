@@ -1,0 +1,217 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Pazhanjana Care · "Oat Olive" theme
+   Oat background, olive for actions, clay for news/alerts, red only for emergency
+   ------------------------------------------------------------------ */
+@theme {
+  /* Olive: buttons, active tab, links */
+  --color-brand-50: #f4f5ec;
+  --color-brand-100: #e8e6d3;
+  --color-brand-200: #d4d7b8;
+  --color-brand-300: #b8be90;
+  --color-brand-400: #929c63;
+  --color-brand-500: #768349;
+  --color-brand-600: #66763f;
+  --color-brand-700: #5b6b3a;
+  --color-brand-800: #475430;
+  --color-brand-900: #333d23;
+  --color-leaf-500: #8f9a5f;
+
+  /* Clay: news, badges, things to notice */
+  --color-accent-50: #fbf2ea;
+  --color-accent-100: #f5e0d0;
+  --color-accent-200: #ebc3a6;
+  --color-accent-500: #c8743f;
+  --color-accent-600: #b8653a;
+  --color-accent-700: #97502b;
+
+  /* Emergency only */
+  --color-heart-600: #c8442f;
+
+  /* Warm neutrals (replaces the cold blue-grey) */
+  --color-slate-50: #faf6ef;
+  --color-slate-100: #f2ece2;
+  --color-slate-200: #e7decf;
+  --color-slate-300: #d6ccba;
+  --color-slate-400: #aba18e;
+  --color-slate-500: #857c6c;
+  --color-slate-600: #6b6356;
+  --color-slate-700: #504a40;
+  --color-slate-800: #3a352c;
+  --color-slate-900: #2a261e;
+
+  /* Softer success green that sits with olive */
+  --color-emerald-50: #eef3e4;
+  --color-emerald-100: #e0ead0;
+  --color-emerald-600: #5e7a2e;
+  --color-emerald-800: #3f5420;
+
+  --color-oat: #f5f0e8;
+  --color-surface: #fffcf7;
+
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, "Nirmala UI", "Noto Sans Malayalam", sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --animate-rise: rise 0.55s var(--ease-out-soft) both;
+  --animate-fade: fade 0.4s ease-out both;
+  --animate-pop: pop 0.45s var(--ease-spring) both;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-ring: ring 1.2s ease-in-out 0.6s 2;
+
+  @keyframes rise {
+    from { opacity: 0; translate: 0 14px; }
+    to { opacity: 1; translate: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop {
+    from { opacity: 0; scale: 0.6; }
+    to { opacity: 1; scale: none; }
+  }
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(12px, -16px) scale(1.06); }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes ring {
+    0%, 100% { transform: rotate(0); }
+    15% { transform: rotate(14deg); }
+    30% { transform: rotate(-12deg); }
+    45% { transform: rotate(8deg); }
+    60% { transform: rotate(-4deg); }
+  }
+}
+
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+
+body {
+  @apply text-slate-900 antialiased;
+  background-color: var(--color-oat);
+}
+
+::selection { background: var(--color-brand-100); }
+
+/* ----------------------------- Building blocks ----------------------------- */
+
+@utility card {
+  @apply rounded-3xl border border-slate-200/80 bg-surface p-5;
+  box-shadow: 0 1px 2px rgb(42 38 30 / 0.04), 0 8px 24px -16px rgb(42 38 30 / 0.18);
+  transition: transform 0.35s var(--ease-out-soft), box-shadow 0.35s var(--ease-out-soft), border-color 0.2s;
+}
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+
+@utility input {
+  @apply block w-full rounded-2xl border border-slate-200 bg-surface px-4 py-3 text-base text-slate-900
+    placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100
+    disabled:bg-slate-100;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+
+@utility btn {
+  @apply relative inline-flex items-center justify-center gap-2 overflow-hidden rounded-full px-5 py-3 text-base font-semibold
+    disabled:cursor-not-allowed disabled:opacity-60;
+  transition: transform 0.2s var(--ease-out-soft), box-shadow 0.25s, background-color 0.2s, color 0.2s;
+}
+@utility btn-primary {
+  @apply btn bg-brand-700 text-white hover:bg-brand-800;
+  box-shadow: 0 8px 20px -10px rgb(91 107 58 / 0.7);
+}
+@utility btn-secondary { @apply btn border border-slate-200 bg-surface text-slate-800 hover:bg-slate-50; }
+@utility btn-danger { @apply btn bg-heart-600 text-white hover:bg-red-800; }
+@utility btn-sm { @apply px-3.5 py-2 text-sm; }
+@utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+
+@layer components {
+/* Tappable cards lift a little */
+a.card:hover, button.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgb(42 38 30 / 0.05), 0 18px 36px -18px rgb(42 38 30 / 0.28);
+}
+a.card:active, button.card:active { transform: scale(0.985); }
+
+:is(.btn, .btn-primary, .btn-secondary, .btn-danger):not(:disabled):hover { transform: translateY(-1px); }
+:is(.btn, .btn-primary, .btn-secondary, .btn-danger):not(:disabled):active { transform: scale(0.96); }
+
+/* Soft light sweep across the main buttons */
+.btn-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.22) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s var(--ease-out-soft);
+}
+.btn-primary:not(:disabled):hover::after { transform: translateX(120%); }
+
+/* ------------------------------- Motion ------------------------------- */
+
+/* Each screen's blocks slide up one after another */
+.page-enter > * { animation: var(--animate-rise); }
+.page-enter > *:nth-child(2) { animation-delay: 60ms; }
+.page-enter > *:nth-child(3) { animation-delay: 120ms; }
+.page-enter > *:nth-child(4) { animation-delay: 180ms; }
+.page-enter > *:nth-child(5) { animation-delay: 240ms; }
+.page-enter > *:nth-child(n + 6) { animation-delay: 300ms; }
+
+/* Lists: rows arrive one by one */
+.stagger > * { animation: var(--animate-rise); }
+.stagger > *:nth-child(1) { animation-delay: 80ms; }
+.stagger > *:nth-child(2) { animation-delay: 130ms; }
+.stagger > *:nth-child(3) { animation-delay: 180ms; }
+.stagger > *:nth-child(4) { animation-delay: 230ms; }
+.stagger > *:nth-child(5) { animation-delay: 280ms; }
+.stagger > *:nth-child(6) { animation-delay: 330ms; }
+.stagger > *:nth-child(7) { animation-delay: 380ms; }
+.stagger > *:nth-child(n + 8) { animation-delay: 420ms; }
+
+/* Loading placeholders */
+.skeleton {
+  border-radius: 1.25rem;
+  background: linear-gradient(90deg, var(--color-slate-100) 25%, var(--color-slate-50) 50%, var(--color-slate-100) 75%);
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Glass bars */
+.glass {
+  background: rgb(255 252 247 / 0.78);
+  -webkit-backdrop-filter: saturate(1.4) blur(16px);
+  backdrop-filter: saturate(1.4) blur(16px);
+}
+
+/* Soft background shapes on the welcome / login screens */
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(48px);
+  opacity: 0.55;
+  animation: var(--animate-float);
+  pointer-events: none;
+}
+
+}
+
+/* Respect "reduce motion" in phone settings */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Row lists (people, houses, numbers) */
+@utility list-card {
+  @apply divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-surface;
+  box-shadow: 0 1px 2px rgb(42 38 30 / 0.04), 0 8px 24px -16px rgb(42 38 30 / 0.18);
+}
