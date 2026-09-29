@@ -171,7 +171,7 @@ export function safePath(p: string | null | undefined, fallback: string) {
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const SECRET_FIELDS = new Set(["password", "confirm", "current", "admin_code"]);
+const SECRET_FIELDS = new Set(["password", "confirm", "current", "admin_code", "passcode"]);
 
 /** Return an error AND what the person typed, so the form doesn't get wiped */
 export function fail(fd: FormData, error: string) {

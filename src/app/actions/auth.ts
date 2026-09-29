@@ -15,7 +15,7 @@ function friendlyAuthError(e: { code?: string; message: string; status?: number 
   if (e.code === "user_already_exists" || msg.includes("already registered"))
     return "This mobile number is already registered. Please log in instead.";
   if (msg.includes("database error saving new user") || e.code === "unexpected_failure")
-    return "Registration failed. Please check the neighbourhood code. If the code is correct, this number may already be registered — please contact the committee.";
+    return "Registration failed. The invite code may be wrong, already used, expired, or made for a different mobile number. Please ask the committee for a new code.";
   if (e.code === "weak_password") return "Please choose a stronger password.";
   return "Something went wrong. Please try again.";
 }
@@ -32,7 +32,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const pwError = checkPassword(password);
   if (pwError) return fail(fd, pwError);
   if (password !== confirm) return fail(fd, "The two passwords don't match.");
-  if (!invite_code) return fail(fd, "Please enter the neighbourhood code.");
+  if (!invite_code) return fail(fd, "Please enter your invite code.");
   if (fd.get("consent") !== "on") return fail(fd, "Please tick the consent box to continue.");
 
   const supabase = await createClient();

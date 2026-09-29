@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, IdCard, LogOut } from "lucide-react";
+import { ChevronRight, IdCard, LogOut, ShieldCheck } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import { showDate, showMobile } from "@/lib/format";
 import { ChangePasswordForm, NameForm } from "@/components/AccountForms";
 import { PageHeader } from "@/components/PageHeader";
 import { NotificationToggle } from "@/components/NotificationToggle";
+import { isOwner } from "@/lib/owner";
 
 export const metadata: Metadata = { title: "My account" };
 
 export default async function Account() {
-  const { profile } = await requireMember();
+  const { profile, user } = await requireMember();
+  const owner = await isOwner(user.id);
   return (
     <>
       <PageHeader title="My account" back="/home" />
@@ -35,9 +37,17 @@ export default async function Account() {
         </section>
         <section className="card text-sm text-slate-600">
           <h2 className="mb-1 font-semibold text-slate-900">Your privacy</h2>
-          Your family&apos;s details are visible only to you and approved committee admins. Every change and every
-          admin view is recorded. To have all your data deleted, contact the committee.
+          Your family&apos;s details are visible only to you, approved committee admins, and the app&apos;s technical
+          administrator (for security checks). Every change and every admin view is recorded. To have all your data
+          deleted, contact the committee.
         </section>
+        {owner && (
+          <Link href="/owner" className="card flex items-center gap-3 border-slate-300 hover:border-brand-600">
+            <ShieldCheck className="size-6 text-brand-700" />
+            <span className="flex-1 font-semibold">Owner console</span>
+            <ChevronRight className="size-5 text-slate-400" />
+          </Link>
+        )}
         <form action={logout}>
           <button className="btn-secondary w-full"><LogOut className="size-5" /> Log out</button>
         </form>

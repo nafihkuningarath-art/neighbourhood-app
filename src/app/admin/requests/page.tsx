@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Check, Phone, X } from "lucide-react";
+import Link from "next/link";
+import { Check, KeyRound, Phone, X } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { showDateTime, showMobile } from "@/lib/format";
 import type { Profile } from "@/lib/types";
@@ -18,7 +19,8 @@ export default async function Requests() {
   return (
     <>
       <PageHeader title="Registration requests"
-        subtitle="Check each person is really from our neighbourhood before approving. Call them if unsure." />
+        subtitle="Check each person is really from our neighbourhood before approving. Call them if unsure."
+        action={<Link href="/admin/invites" className="btn-primary btn-sm shrink-0"><KeyRound className="size-4" /> Invite</Link>} />
       {!pending?.length ? (
         <p className="card text-sm text-slate-500">No one is waiting for approval. 🎉</p>
       ) : (

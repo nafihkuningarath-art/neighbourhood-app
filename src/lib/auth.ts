@@ -8,9 +8,13 @@ import type { Profile } from "./types";
 export const getMe = cache(async () => {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, profile: null as Profile | null };
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>();
-  return { supabase, user, profile: profile ?? null };
+  if (!user) return { supabase, user: null, profile: null as Profile | null, open: true };
+  const [{ data: profile }, { data: open }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
+    supabase.rpc("app_open"),
+  ]);
+  // "open" is false only while the app is closed for maintenance (never for the owner)
+  return { supabase, user, profile: profile ?? null, open: open !== false };
 });
 
 export function isApproved(p: Profile | null): boolean {
@@ -21,6 +25,7 @@ export function isApproved(p: Profile | null): boolean {
 export async function requireMember() {
   const me = await getMe();
   if (!me.user) redirect("/login");
+  if (!me.open) redirect("/closed");
   if (!isApproved(me.profile)) redirect("/pending");
   return { ...me, profile: me.profile as Profile };
 }

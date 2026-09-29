@@ -32,7 +32,7 @@ export default async function Households({ searchParams }: PageProps<"/admin/hou
   return (
     <>
       <PageHeader title="Houses" subtitle={`${rows.length} of ${data?.length ?? 0} houses`}
-        action={<a href="/admin/export" className="btn-secondary btn-sm"><Download className="size-4" /> Excel</a>} />
+        action={<Link href="/admin/download" className="btn-secondary btn-sm"><Download className="size-4" /> Excel</Link>} />
       <SearchBox q={q} placeholder="Search name, house no., PC- code, phone…" />
       {rows.length === 0 ? (
         <p className="card text-sm text-slate-500">{q ? "No houses match your search." : "No houses registered yet."}</p>

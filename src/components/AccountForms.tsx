@@ -2,7 +2,6 @@
 
 import { useActionState } from "react";
 import { changePassword, updateMyName } from "@/app/actions/auth";
-import { updateInviteCode } from "@/app/actions/admin";
 import { FormMessage } from "./FormMessage";
 import { PasswordInput } from "./PasswordInput";
 
@@ -40,18 +39,3 @@ export function ChangePasswordForm() {
   );
 }
 
-export function InviteCodeForm({ current }: { current: string }) {
-  const [state, action, pending] = useActionState(updateInviteCode, undefined);
-  return (
-    <form action={action} className="space-y-3">
-      <p className="text-sm text-slate-600">
-        Current code: <span className="rounded-lg bg-slate-100 px-2 py-1 font-mono font-semibold">{current}</span>
-      </p>
-      <label className="label" htmlFor="invite_code">New code</label>
-      <input id="invite_code" name="invite_code" required minLength={6} maxLength={50} autoComplete="off"
-        className="input font-mono uppercase" placeholder="e.g. VLM-2026-RAIN" />
-      <FormMessage state={state} />
-      <button disabled={pending} className="btn-secondary">{pending ? "Saving…" : "Change code"}</button>
-    </form>
-  );
-}

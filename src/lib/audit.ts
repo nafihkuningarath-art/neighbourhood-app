@@ -17,6 +17,7 @@ const LABELS: Record<string, string> = {
   "insert:complaints": "Sent a request / complaint",
   "update:complaints": "Updated a request / complaint",
   "delete:complaints": "Deleted a request / complaint",
+  create_invite: "Made an invite code",
   approve_user: "Approved a registration",
   reject_user: "Rejected a registration",
   activate_user: "Turned an account on",

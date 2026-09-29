@@ -53,15 +53,17 @@ export function RegisterForm() {
         <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required minLength={8} />
       </div>
       <div>
-        <label className="label" htmlFor="invite_code">Neighbourhood code</label>
+        <label className="label" htmlFor="invite_code">Invite code</label>
         <input id="invite_code" name="invite_code" required autoComplete="off" autoCapitalize="characters"
-          className="input uppercase" placeholder="Get this from the committee" defaultValue={v("invite_code")} />
+          className="input uppercase tracking-wider" placeholder="PC-XXXX-XXXX" defaultValue={v("invite_code")} />
+        <p className="mt-1 text-xs text-slate-500">Your personal code from the committee. It works once, only for your mobile number.</p>
       </div>
       <label className="flex items-start gap-3 rounded-xl bg-brand-50 p-3.5 text-sm text-slate-700">
         <input type="checkbox" name="consent" required defaultChecked={v("consent") === "on"} className="mt-0.5 size-5 shrink-0 accent-brand-700" />
         <span>
           I agree to share my family&apos;s details with the neighbourhood committee. Only approved committee
-          admins can see them. I can ask for my data to be deleted at any time.
+          admins and the app&apos;s technical administrator (for security) can see them. I can ask for my data
+          to be deleted at any time.
         </span>
       </label>
       <FormMessage state={state} />

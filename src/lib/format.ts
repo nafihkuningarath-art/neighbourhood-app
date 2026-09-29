@@ -58,3 +58,8 @@ export function greeting() {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: IST }).format(new Date()));
   return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
+
+/** Current time in milliseconds (kept here so pages stay simple) */
+export function nowMs() {
+  return Date.now();
+}

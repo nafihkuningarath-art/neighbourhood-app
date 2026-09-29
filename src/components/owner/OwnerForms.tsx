@@ -1,0 +1,76 @@
+"use client";
+
+import { useActionState } from "react";
+import { KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { changePasscode, setExportPassword, setupPasscode, unlockOwner } from "@/app/actions/owner";
+import { FormMessage } from "../FormMessage";
+import { PasswordInput } from "../PasswordInput";
+
+export function UnlockForm() {
+  const [state, action, pending] = useActionState(unlockOwner, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <div>
+        <label className="label" htmlFor="passcode">Owner passcode</label>
+        <PasswordInput id="passcode" name="passcode" autoComplete="off" required autoFocus />
+      </div>
+      <FormMessage state={state} />
+      <button disabled={pending} className="btn-primary w-full"><Lock className="size-5" /> {pending ? "Checking…" : "Open console"}</button>
+    </form>
+  );
+}
+
+export function SetupForm() {
+  const [state, action, pending] = useActionState(setupPasscode, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <p className="text-sm text-slate-600">
+        First time here. Choose an owner passcode (at least 10 characters). It is different from your login password.
+        Keep it only in your head or a password manager.
+      </p>
+      <div>
+        <label className="label" htmlFor="passcode">New owner passcode</label>
+        <PasswordInput id="passcode" name="passcode" autoComplete="new-password" required minLength={10} />
+      </div>
+      <div>
+        <label className="label" htmlFor="confirm">Type it again</label>
+        <PasswordInput id="confirm" name="confirm" autoComplete="new-password" required minLength={10} />
+      </div>
+      <FormMessage state={state} />
+      <button disabled={pending} className="btn-primary w-full"><ShieldCheck className="size-5" /> {pending ? "Saving…" : "Save passcode"}</button>
+    </form>
+  );
+}
+
+export function ChangePasscodeForm() {
+  const [state, action, pending] = useActionState(changePasscode, undefined);
+  return (
+    <form action={action} className="space-y-3">
+      <PasswordInput name="current" placeholder="Current passcode" autoComplete="off" required aria-label="Current passcode" />
+      <PasswordInput name="passcode" placeholder="New passcode (10+ characters)" autoComplete="new-password" required minLength={10} aria-label="New passcode" />
+      <PasswordInput name="confirm" placeholder="New passcode again" autoComplete="new-password" required minLength={10} aria-label="New passcode again" />
+      <FormMessage state={state} />
+      <button disabled={pending} className="btn-secondary w-full"><KeyRound className="size-5" /> {pending ? "Saving…" : "Change passcode"}</button>
+    </form>
+  );
+}
+
+export function ExportPasswordForm({ isSet }: { isSet: boolean }) {
+  const [state, action, pending] = useActionState(setExportPassword, undefined);
+  return (
+    <div className="space-y-3">
+      <form action={action} className="space-y-3">
+        <PasswordInput name="password" placeholder={isSet ? "New export password" : "Export password (8+ characters)"} autoComplete="new-password" required minLength={8} aria-label="Export password" />
+        <PasswordInput name="confirm" placeholder="Type it again" autoComplete="new-password" required minLength={8} aria-label="Export password again" />
+        <button disabled={pending} className="btn-primary w-full"><KeyRound className="size-5" /> {isSet ? "Change export password" : "Turn on downloads"}</button>
+      </form>
+      {isSet && (
+        <form action={action}>
+          <input type="hidden" name="off" value="true" />
+          <button disabled={pending} className="btn-secondary w-full text-heart-600">Turn off downloads for admins</button>
+        </form>
+      )}
+      <FormMessage state={state} />
+    </div>
+  );
+}
