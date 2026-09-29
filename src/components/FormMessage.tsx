@@ -11,7 +11,7 @@ export function FormMessage({ state }: { state: FormState }) {
   if (state?.ok)
     return (
       <p role="status" className="flex animate-rise items-start gap-2 rounded-2xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-800">
-        <CircleCheck className="mt-0.5 size-4 shrink-0" /> <span className="break-all">{state.ok}</span>
+        <CircleCheck className="mt-0.5 size-4 shrink-0" /> <span className="break-words">{state.ok}</span>
       </p>
     );
   return null;

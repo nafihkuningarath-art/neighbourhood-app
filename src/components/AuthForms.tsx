@@ -8,7 +8,7 @@ import { PasswordInput } from "./PasswordInput";
 import { PhoneInput } from "./PhoneInput";
 import { useFieldValues } from "./useFieldValues";
 
-export function LoginForm({ notice }: { notice?: string }) {
+export function LoginForm({ notice, emailReset = false }: { notice?: string; emailReset?: boolean }) {
   const [state, action, pending] = useActionState(login, notice ? { ok: notice } : undefined);
   const { key, v } = useFieldValues(state);
   return (
@@ -22,7 +22,9 @@ export function LoginForm({ notice }: { notice?: string }) {
       <FormMessage state={state} />
       <button disabled={pending} className="btn-primary w-full">{pending ? "Logging in…" : "Log in"}</button>
       <p className="text-center text-sm text-slate-600">
-        Forgot password? Ask the committee admin to reset it.
+        {emailReset
+          ? <Link href="/forgot" className="font-semibold text-brand-700">Forgot password?</Link>
+          : "Forgot password? Ask the committee admin to reset it."}
       </p>
       <p className="text-center text-sm text-slate-600">
         New here? <Link href="/register" className="font-semibold text-brand-700">Register your family</Link>
