@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, History, KeyRound } from "lucide-react";
+import { Download, History, KeyRound, UserCog } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { NotificationToggle } from "@/components/NotificationToggle";
@@ -22,6 +22,7 @@ export default async function Settings() {
           <Link href="/admin/invites" className="btn-primary w-full sm:w-auto"><KeyRound className="size-5" /> Invite a family</Link>
         </section>
         <section className="card grid gap-3 sm:grid-cols-2">
+          <Link href="/home/account" className="btn-secondary"><UserCog className="size-5" /> My account &amp; password</Link>
           <Link href="/admin/activity" className="btn-secondary"><History className="size-5" /> Activity log</Link>
           <Link href="/admin/download" className="btn-secondary"><Download className="size-5" /> Download all data (Excel)</Link>
         </section>

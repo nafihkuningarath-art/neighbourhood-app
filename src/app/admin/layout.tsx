@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Home, LogOut } from "lucide-react";
+import { Home, LogOut, UserCog } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import { APP_NAME } from "@/lib/config";
@@ -26,6 +26,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           </span>
           <Link href="/home" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100">
             <Home className="size-4" /> <span className="hidden sm:inline">My family</span>
+          </Link>
+          <Link href="/home/account" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100" aria-label="My account">
+            <UserCog className="size-4" /> <span className="hidden sm:inline">Account</span>
           </Link>
           <form action={logout}>
             <button className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100" aria-label="Log out">

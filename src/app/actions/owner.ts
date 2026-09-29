@@ -128,6 +128,27 @@ export async function unlockAccount(_: FormState, fd: FormData): Promise<FormSta
   return { ok: "Unlocked." };
 }
 
+/** Only the owner can make admins. At most 2 admins besides the owner. */
+const MAX_ADMINS = 2;
+
+export async function makeAdmin(_: FormState, fd: FormData): Promise<FormState> {
+  const { user } = await requireOwner();
+  const id = targetId(fd);
+  if (!id || id === user.id) return { error: "Not allowed." };
+  const admin = createAdminClient();
+  const { data: target } = await admin.from("profiles").select("role, status, is_active").eq("id", id).maybeSingle();
+  if (!target || target.status !== "approved" || !target.is_active) return { error: "Only approved, active accounts can be made admin." };
+  if (target.role === "admin") return { ok: "Already an admin." };
+  const { count } = await admin.from("profiles").select("id", { count: "exact", head: true })
+    .eq("role", "admin").neq("id", user.id);
+  if ((count ?? 0) >= MAX_ADMINS) return { error: `There are already ${MAX_ADMINS} admins. Remove one first.` };
+  const { error } = await admin.from("profiles").update({ role: "admin" }).eq("id", id);
+  if (error) return { error: "Could not change." };
+  await ownerLog(user.id, "admin_added", await nameOf(id));
+  refresh();
+  return { ok: "Now an admin." };
+}
+
 export async function removeAdmin(_: FormState, fd: FormData): Promise<FormState> {
   const { user } = await requireOwner();
   const id = targetId(fd);

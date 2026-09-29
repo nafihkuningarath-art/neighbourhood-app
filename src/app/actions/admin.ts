@@ -27,6 +27,12 @@ function friendly(message: string) {
   return "Something went wrong. Please try again.";
 }
 
+/** Admin accounts are managed only by the technical administrator */
+async function isAdminAccount(id: string) {
+  const { data } = await createAdminClient().from("profiles").select("role").eq("id", id).maybeSingle();
+  return data?.role === "admin";
+}
+
 async function nameOf(id: string) {
   const { data } = await createAdminClient().from("profiles").select("full_name").eq("id", id).maybeSingle();
   return data?.full_name ?? "Someone";
@@ -73,23 +79,6 @@ export async function setActive(_: FormState, fd: FormData): Promise<FormState> 
   return { ok: active ? "Account turned on" : "Account turned off" };
 }
 
-export async function setRole(_: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireAdmin();
-  const { supabase } = me;
-  const id = target(fd);
-  const role = fd.get("role") === "admin" ? "admin" : "resident";
-  const adminCode = String(fd.get("admin_code") ?? "");
-  if (!id) return fail(fd, "User not found.");
-  if (!adminCode) return fail(fd, "Please type the admin password.");
-  const { error } = await supabase.rpc("set_user_role", { target: id, new_role: role, admin_code: adminCode });
-  if (error) return fail(fd, friendly(error.message));
-  const who = await nameOf(id);
-  after(() => alertOwner(role === "admin" ? "🛡 New admin added" : "🛡 Admin rights removed",
-    `${who} by ${me.profile.full_name}`));
-  refresh();
-  return { ok: role === "admin" ? "Now an admin" : "Now a resident" };
-}
-
 /** No 0, O, 1, l or I, so it's easy to read out over the phone */
 const TEMP_PW_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
 
@@ -104,7 +93,7 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
   const id = target(fd);
   if (!id) return fail(fd, "User not found.");
   if (id === user.id) return fail(fd, "Use 'Change password' in your account for your own password.");
-  if (await isOwner(id)) return fail(fd, "This account can't be changed.");
+  if ((await isOwner(id)) || (await isAdminAccount(id))) return fail(fd, "This account can't be changed.");
 
   const password = tempPassword();
   const admin = createAdminClient();
@@ -121,7 +110,7 @@ export async function deleteAccount(_: FormState, fd: FormData): Promise<FormSta
   const id = target(fd);
   if (!id) return fail(fd, "User not found.");
   if (id === user.id) return fail(fd, "You can't delete your own account.");
-  if (await isOwner(id)) return fail(fd, "This account can't be changed.");
+  if ((await isOwner(id)) || (await isAdminAccount(id))) return fail(fd, "This account can't be changed.");
   if (text(fd, "confirm", 20) !== "DELETE") return fail(fd, "Type DELETE in capital letters to confirm.");
 
   const admin = createAdminClient();

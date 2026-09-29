@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  Ban, Download, FileLock2, KeyRound, Lock, LockOpen, Power, ShieldAlert, ShieldCheck, Ticket, UserMinus, Users,
+  Ban, Download, FileLock2, KeyRound, Lock, LockOpen, Power, ShieldAlert, ShieldCheck, ShieldPlus, Ticket, UserMinus, Users,
 } from "lucide-react";
 import { ownerGate } from "@/lib/owner";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,7 +8,7 @@ import { auditLabel } from "@/lib/audit";
 import { nowMs, showDateTime, showMobile } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import {
-  lockAccount, lockConsole, removeAdmin, revokeAllInvites, setMaintenance, unlockAccount,
+  lockAccount, lockConsole, makeAdmin, removeAdmin, revokeAllInvites, setMaintenance, unlockAccount,
 } from "@/app/actions/owner";
 import { ActionButton } from "@/components/ActionButton";
 import { LogoMark } from "@/components/Brand";
@@ -24,7 +24,7 @@ const OWNER_LABELS: Record<string, string> = {
   wrong_passcode: "⚠️ Wrong passcode typed", export_password_set: "Set the export password",
   export_turned_off: "Turned off downloads", app_closed: "Closed the app", app_opened: "Opened the app",
   invites_cancelled: "Cancelled unused invite codes", account_locked: "Locked an account",
-  account_unlocked: "Unlocked an account", admin_removed: "Removed admin rights", backup_downloaded: "Downloaded full backup",
+  account_unlocked: "Unlocked an account", admin_removed: "Removed admin rights", admin_added: "Made someone an admin", backup_downloaded: "Downloaded full backup",
 };
 
 function Gate({ children, title }: { children: React.ReactNode; title: string }) {
@@ -80,7 +80,8 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
     return !!until && new Date(until).getTime() > nowMs();
   };
 
-  const AccountRow = ({ p, showRemove }: { p: Profile; showRemove?: boolean }) => {
+  const adminSlotsFree = admins.length < 2;
+  const AccountRow = ({ p }: { p: Profile }) => {
     const last = auth.get(p.id)?.last_sign_in_at;
     const isLocked = banned(p.id) || !p.is_active;
     return (
@@ -99,7 +100,10 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
             ? <ActionButton action={unlockAccount} fields={{ user_id: p.id }} label="Unlock" icon={<LockOpen className="size-4" />} />
             : <ActionButton action={lockAccount} fields={{ user_id: p.id }} label="Lock" icon={<Ban className="size-4" />}
                 className="btn-secondary btn-sm text-heart-600" />}
-          {showRemove && <ActionButton action={removeAdmin} fields={{ user_id: p.id }} label="Remove admin" icon={<UserMinus className="size-4" />} />}
+          {p.role === "admin"
+            ? <ActionButton action={removeAdmin} fields={{ user_id: p.id }} label="Remove admin" icon={<UserMinus className="size-4" />} />
+            : p.status === "approved" && p.is_active && !isLocked && adminSlotsFree &&
+              <ActionButton action={makeAdmin} fields={{ user_id: p.id }} label="Make admin" icon={<ShieldPlus className="size-4" />} />}
         </div>
       </li>
     );
@@ -184,14 +188,15 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
       </section>
 
       <section className="mt-4">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Users className="size-5 text-brand-700" /> Admins</h2>
-        {admins.length ? <ul className="list-card">{admins.map((p) => <AccountRow key={p.id} p={p} showRemove />)}</ul>
+        <h2 className="mb-1 flex items-center gap-2 font-semibold"><Users className="size-5 text-brand-700" /> Admins ({admins.length} of 2)</h2>
+        <p className="mb-3 text-sm text-slate-600">Only you can add or remove admins. To add one, search their mobile number below and tap <b>Make admin</b>.</p>
+        {admins.length ? <ul className="list-card">{admins.map((p) => <AccountRow key={p.id} p={p} />)}</ul>
           : <p className="card text-sm text-slate-500">No other admins.</p>}
       </section>
 
       <section className="card mt-4">
-        <h2 className="flex items-center gap-2 font-semibold"><Ban className="size-5 text-brand-700" /> Lock any account</h2>
-        <p className="mt-1 text-sm text-slate-600">Search by mobile number. Locking logs them out and blocks login until you unlock.</p>
+        <h2 className="flex items-center gap-2 font-semibold"><Ban className="size-5 text-brand-700" /> Find an account</h2>
+        <p className="mt-1 text-sm text-slate-600">Search by mobile number to <b>make admin</b>, or to <b>lock</b> someone (logs them out and blocks login until you unlock).</p>
         <form className="mt-3 flex gap-2">
           <input name="q" defaultValue={q} inputMode="numeric" placeholder="e.g. 98765" className="input" aria-label="Mobile number" />
           <button className="btn-secondary shrink-0">Search</button>

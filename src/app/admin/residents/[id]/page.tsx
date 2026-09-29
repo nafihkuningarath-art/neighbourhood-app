@@ -9,7 +9,6 @@ import type { Profile } from "@/lib/types";
 import { approveUser, deleteAccount, rejectUser, resetPassword, setActive } from "@/app/actions/admin";
 import { ActionButton, ConfirmDelete } from "@/components/ActionButton";
 import { PageHeader, StatusBadge } from "@/components/PageHeader";
-import { RoleChangeForm } from "@/components/RoleChangeForm";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
 export const metadata: Metadata = { title: "Person" };
@@ -60,6 +59,8 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
 
         {self ? (
           <p className="card text-sm text-slate-500">This is your own account. Use &quot;My family → Account&quot; to change your name or password.</p>
+        ) : p.role === "admin" ? (
+          <p className="card text-sm text-slate-500">This is a committee admin account. It can&apos;t be changed from here.</p>
         ) : (
           <>
             <section className="card space-y-3">
@@ -71,17 +72,7 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
                   ? <ActionButton action={setActive} fields={{ ...f, active: "false" }} label="Turn account off" />
                   : <ActionButton action={setActive} fields={{ ...f, active: "true" }} label="Turn account on" />)}
               </div>
-              <p className="text-xs text-slate-500">
-                Admins can see every family&apos;s details. Only make trusted committee members admins.
-              </p>
             </section>
-
-            {p.status === "approved" && (
-              <section className="card space-y-3">
-                <h2 className="font-semibold">Admin rights</h2>
-                <RoleChangeForm userId={p.id} makeAdmin={p.role !== "admin"} name={p.full_name.split(" ")[0]} />
-              </section>
-            )}
 
             <section className="card space-y-3">
               <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="size-5 text-brand-700" /> Forgot password?</h2>
