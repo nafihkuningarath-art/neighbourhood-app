@@ -82,7 +82,8 @@ export function SharedCodeForm({ active }: { active: boolean }) {
   return (
     <div className="space-y-3">
       <form action={action} className="flex gap-2">
-        <select name="days" defaultValue="30" className="input" aria-label="How long it works">
+        <select name="days" defaultValue="0" className="input" aria-label="How long it works">
+          <option value="0">Until I turn it off</option>
           <option value="7">For 7 days</option>
           <option value="14">For 14 days</option>
           <option value="30">For 30 days</option>

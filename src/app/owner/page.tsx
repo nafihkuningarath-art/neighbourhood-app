@@ -177,7 +177,7 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
             </p>
             <p className="my-3 rounded-2xl bg-surface py-3 text-center font-mono text-2xl font-bold tracking-[0.2em] text-brand-800 ring-1 ring-brand-200">{shared.code}</p>
             <p className="mb-3 text-sm text-slate-600">
-              Works until <b>{showDateTime(shared.until)}</b> · <b>{shared.uses}</b> {shared.uses === 1 ? "family" : "families"} registered with it.
+              {shared.until ? <>Works until <b>{showDateTime(shared.until)}</b></> : <>Stays the same <b>until you turn it off</b></>} · <b>{shared.uses}</b> {shared.uses === 1 ? "family" : "families"} registered with it.
               If it reaches the wrong people, make a new code or turn it off.
             </p>
           </>

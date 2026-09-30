@@ -71,7 +71,7 @@ export function InviteForm({ site }: { site: string }) {
 }
 
 /** Admins: the shared code for everyone (only while the owner has it on), ready to post in the WhatsApp group */
-export function SharedCodeShare({ code, until, site }: { code: string; until: string; site: string }) {
+export function SharedCodeShare({ code, until, site }: { code: string; until: string | null; site: string }) {
   const [copied, setCopied] = useState(false);
   const message =
     `Pazhanjana Care — register your family\n\n` +
@@ -82,7 +82,7 @@ export function SharedCodeShare({ code, until, site }: { code: string; until: st
   return (
     <div className="space-y-3 text-center">
       <p className="rounded-2xl bg-surface py-3 font-mono text-2xl font-bold tracking-[0.2em] text-brand-800 ring-1 ring-brand-200">{code}</p>
-      <p className="text-xs text-slate-500">One code for every family, until {when(until)}. Each new account still needs your approval.</p>
+      <p className="text-xs text-slate-500">One code for every family{until ? `, until ${when(until)}` : ""}. Each new account still needs your approval.</p>
       <div className="grid grid-cols-2 gap-3">
         <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn-primary">
           <MessageCircle className="size-5" /> Share on WhatsApp
