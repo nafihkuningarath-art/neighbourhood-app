@@ -48,8 +48,31 @@ export type Member = {
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
 
+export const POST_KINDS = ["news", "announcement", "urgent", "blood"] as const;
+export type PostKind = (typeof POST_KINDS)[number];
+export const POST_KIND_LABEL: Record<PostKind, string> = {
+  news: "News", announcement: "Announcement", urgent: "Urgent", blood: "Blood needed",
+};
+
+/** A photo or PDF on a post. The file itself is in private storage. */
+export type PostFile = { path: string; type: string; name: string };
+export const MAX_POST_FILES = 4;
+export const MAX_FILE_MB = 5;
+
 export type Announcement = {
   id: string; title: string; body: string; is_pinned: boolean; created_at: string;
+  kind: PostKind; files: PostFile[]; show_until: string | null;
+};
+
+export const BLOOD_STATUSES = ["pending", "shared", "declined", "closed"] as const;
+export type BloodStatus = (typeof BLOOD_STATUSES)[number];
+export const BLOOD_STATUS_LABEL: Record<BloodStatus, string> = {
+  pending: "Committee checking", shared: "Shared with everyone", declined: "Not shared", closed: "Blood arranged",
+};
+export type BloodRequest = {
+  id: string; household_id: string; patient_name: string; blood_group: BloodGroup; units: number;
+  hospital: string; needed_on: string; contact_phone: string; note: string | null;
+  status: BloodStatus; admin_note: string | null; announcement_id: string | null; created_at: string;
 };
 
 export type EventItem = {

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, CalendarDays, ChevronRight, Droplet, Megaphone, Siren, Wrench } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronRight, Droplet, HeartPulse, Megaphone, Siren, Wrench } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { NotificationToggle } from "@/components/NotificationToggle";
@@ -11,17 +11,19 @@ export default async function CommunityHub() {
   const { supabase } = await requireAdmin();
   const now = new Date().toISOString();
   const head = { count: "exact" as const, head: true };
-  const [open, events, news, contacts, volunteers] = await Promise.all([
+  const [open, events, news, contacts, volunteers, blood] = await Promise.all([
     supabase.from("complaints").select("id", head).neq("status", "resolved"),
     supabase.from("events").select("id", head).gte("starts_at", now),
     supabase.from("announcements").select("id", head),
     supabase.from("emergency_contacts").select("id", head),
     supabase.from("members").select("id", head).eq("is_volunteer", true),
+    supabase.from("blood_requests").select("id", head).eq("status", "pending"),
   ]);
 
   const items = [
     { href: "/admin/community/complaints", icon: Wrench, title: "Requests & complaints", note: `${open.count ?? 0} not solved yet`, alert: !!open.count },
-    { href: "/admin/community/announcements", icon: Megaphone, title: "Announcements", note: `${news.count ?? 0} posted` },
+    { href: "/admin/community/blood", icon: HeartPulse, title: "Blood requests", note: blood.count ? `${blood.count} to call & check` : "No new requests", alert: !!blood.count },
+    { href: "/admin/community/announcements", icon: Megaphone, title: "News & announcements", note: `${news.count ?? 0} posted · add photos & PDFs` },
     { href: "/admin/community/events", icon: CalendarDays, title: "Events", note: `${events.count ?? 0} coming up` },
     { href: "/admin/community/contacts", icon: Siren, title: "Emergency contacts", note: `${contacts.count ?? 0} numbers` },
     { href: "/admin/community/directory", icon: Droplet, title: "Blood & volunteers", note: `${volunteers.count ?? 0} volunteers` },

@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fileDate, lockedWorkbook, stamp, type SheetData } from "@/lib/excel";
 import { housesSheet } from "@/lib/export-data";
 import { auditLabel } from "@/lib/audit";
-import { showDateTime, showMobile } from "@/lib/format";
+import { showDate, showDateTime, showMobile } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 
 /** Owner-only full backup, locked with the owner passcode */
@@ -20,13 +20,14 @@ export async function POST(req: NextRequest) {
   const { data: check } = await admin.rpc("sys_owner_check", { p_owner: gate.user.id, p_code: passcode });
   if (check !== "ok") return NextResponse.redirect(new URL("/owner", req.url), 303);
 
-  const [houses, { data: people }, { data: complaints }, { data: invites }, { data: logs }] = await Promise.all([
+  const [houses, { data: people }, { data: complaints }, { data: invites }, { data: logs }, { data: blood }] = await Promise.all([
     housesSheet(admin),
     admin.from("profiles").select("*").order("created_at").returns<Profile[]>(),
     admin.from("complaints").select("category, title, description, status, admin_note, created_at, households(house_name, family_code)")
       .order("created_at", { ascending: false }),
     admin.from("invites").select("label, mobile, created_at, expires_at, used_at, revoked_at, created_by").order("created_at", { ascending: false }),
     admin.from("audit_logs").select("action, table_name, actor_id, record_id, created_at").order("created_at", { ascending: false }).limit(5000),
+    admin.from("blood_requests").select("*, households(house_name, family_code)").order("created_at", { ascending: false }),
   ]);
   const name = new Map((people ?? []).map((p) => [p.id, p.full_name]));
 
@@ -47,6 +48,15 @@ export async function POST(req: NextRequest) {
     rows: ((complaints ?? []) as unknown as C[]).map((c) => [showDateTime(c.created_at), c.households?.house_name, c.households?.family_code,
       c.category, c.title, c.description, c.status, c.admin_note]),
     widths: [20, 20, 10, 14, 30, 30, 12, 30],
+  });
+  type B = { created_at: string; patient_name: string; blood_group: string; units: number; hospital: string; needed_on: string;
+    contact_phone: string; status: string; admin_note: string | null; households: { house_name: string; family_code: string | null } | null };
+  sheets.push({
+    name: "Blood requests",
+    header: ["Date", "House", "Family ID", "Patient", "Group", "Units", "Hospital", "Needed on", "Phone", "Status", "Committee note"],
+    rows: ((blood ?? []) as unknown as B[]).map((b) => [showDateTime(b.created_at), b.households?.house_name, b.households?.family_code,
+      b.patient_name, b.blood_group, b.units, b.hospital, showDate(b.needed_on), showMobile(b.contact_phone), b.status, b.admin_note]),
+    widths: [20, 20, 10, 20, 7, 6, 24, 12, 18, 10, 30],
   });
   sheets.push({
     name: "Invites",

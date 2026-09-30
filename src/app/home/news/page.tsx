@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { CalendarDays, MapPin, Megaphone, Pin, Users } from "lucide-react";
+import { CalendarDays, MapPin, Megaphone, Users } from "lucide-react";
+import { fileLinks } from "@/lib/files";
+import { PostCard } from "@/components/community/PostCard";
 import { requireMember } from "@/lib/auth";
-import { hoursAgo, showDateTime, showEventTime } from "@/lib/format";
+import { hoursAgo, showEventTime } from "@/lib/format";
 import type { Announcement, EventItem } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 import { RsvpForm } from "@/components/community/RsvpForm";
@@ -21,6 +23,7 @@ export default async function News() {
   const { data: mine } = house
     ? await supabase.from("event_rsvps").select("event_id, going, people").eq("household_id", house.id)
     : { data: [] as { event_id: string; going: boolean; people: number }[] };
+  const links = await fileLinks(news ?? []);
   const myAnswer = new Map((mine ?? []).map((r) => [r.event_id, r]));
   type Count = { event_id: string; families: number; people: number };
   const count = new Map(((counts ?? []) as Count[]).map((c) => [c.event_id, c]));
@@ -66,14 +69,7 @@ export default async function News() {
           <p className="card text-sm text-slate-500">No announcements yet.</p>
         ) : (
           <ul className="stagger space-y-3">
-            {news.map((n) => (
-              <li key={n.id} className={`card ${n.is_pinned ? "border-accent-500 bg-accent-50" : ""}`}>
-                {n.is_pinned && <p className="mb-1 flex items-center gap-1 text-xs font-semibold text-accent-700"><Pin className="size-3.5" /> Pinned</p>}
-                <p className="font-semibold">{n.title}</p>
-                <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{n.body}</p>
-                <p className="mt-2 text-xs text-slate-500">{showDateTime(n.created_at)}</p>
-              </li>
-            ))}
+            {news.map((n) => <PostCard key={n.id} post={n} links={links} />)}
           </ul>
         )}
       </section>

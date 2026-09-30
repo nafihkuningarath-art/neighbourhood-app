@@ -1,21 +1,20 @@
 import Link from "next/link";
-import { CalendarDays, ChevronRight, House, IdCard, LifeBuoy, Megaphone, Pin, Siren, UserPlus, Users } from "lucide-react";
+import { ChevronRight, Droplet, House, IdCard, LifeBuoy, Siren, UserPlus, Users } from "lucide-react";
 import { requireMember } from "@/lib/auth";
-import { ageFrom, greeting, hoursAgo, showDate, showEventTime } from "@/lib/format";
-import type { Announcement, EventItem, Household, Member } from "@/lib/types";
+import { ageFrom, greeting } from "@/lib/format";
+import type { Household, Member } from "@/lib/types";
 import { InstallApp } from "@/components/InstallApp";
 import { LogoMark } from "@/components/Brand";
 import { NotificationToggle } from "@/components/NotificationToggle";
+import { NewsTicker } from "@/components/NewsTicker";
+import { residentTicker } from "@/lib/ticker";
 
 export default async function ResidentHome() {
   const { supabase, user, profile } = await requireMember();
-  const since = hoursAgo(6);
-  const [{ data: house }, { data: news }, { data: nextEvent }] = await Promise.all([
+  const [{ data: house }, ticker] = await Promise.all([
     supabase.from("households").select("*, members(*)").eq("owner_id", user.id)
       .maybeSingle<Household & { members: Member[] }>(),
-    supabase.from("announcements").select("*").order("is_pinned", { ascending: false })
-      .order("created_at", { ascending: false }).limit(1).maybeSingle<Announcement>(),
-    supabase.from("events").select("*").gte("starts_at", since).order("starts_at").limit(1).maybeSingle<EventItem>(),
+    residentTicker(supabase),
   ]);
 
   const members = house?.members ?? [];
@@ -44,6 +43,8 @@ export default async function ResidentHome() {
           </p>
         )}
       </header>
+
+      <NewsTicker items={ticker} heading="What's new" allHref="/home/news" />
 
       <NotificationToggle compact />
 
@@ -101,42 +102,12 @@ export default async function ResidentHome() {
         </>
       )}
 
-      {(nextEvent || news) && (
-        <section className="space-y-3">
-          {nextEvent && (
-            <Link href="/home/news" className="card flex items-start gap-3 hover:border-brand-600">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-800">
-                <CalendarDays className="size-5" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Next event</p>
-                <p className="font-semibold">{nextEvent.title}</p>
-                <p className="text-sm text-brand-800">{showEventTime(nextEvent.starts_at)}</p>
-              </div>
-              <ChevronRight className="mt-2 size-5 text-slate-400" />
-            </Link>
-          )}
-          {news && (
-            <Link href="/home/news" className={`card flex items-start gap-3 hover:border-brand-600 ${news.is_pinned ? "border-accent-500 bg-accent-50" : ""}`}>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-100 text-accent-700">
-                {news.is_pinned ? <Pin className="size-5" /> : <Megaphone className="size-5" />}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Latest news · {showDate(news.created_at)}</p>
-                <p className="font-semibold">{news.title}</p>
-                <p className="line-clamp-2 text-sm text-slate-600">{news.body}</p>
-              </div>
-              <ChevronRight className="mt-2 size-5 text-slate-400" />
-            </Link>
-          )}
-        </section>
-      )}
-
-      <section className="stagger grid grid-cols-3 gap-3">
+      <section className="stagger grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { href: "/home/id", label: "Family ID", icon: IdCard },
           { href: "/home/help", label: "Emergency", icon: Siren },
           { href: "/home/help/new", label: "Report a problem", icon: LifeBuoy },
+          { href: "/home/help/blood", label: "Need blood", icon: Droplet },
         ].map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className="card flex flex-col items-center gap-2 p-3 text-center text-xs font-semibold hover:border-brand-600">
             <Icon className="size-6 text-brand-700" /> {label}

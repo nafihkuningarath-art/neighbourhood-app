@@ -6,6 +6,8 @@ import type { AuditRow } from "@/lib/audit";
 import { auditNames } from "@/lib/audit-names";
 import { ActivityList } from "@/components/ActivityList";
 import { PageHeader } from "@/components/PageHeader";
+import { NewsTicker } from "@/components/NewsTicker";
+import { adminTicker } from "@/lib/ticker";
 
 export const metadata: Metadata = { title: "Admin dashboard" };
 
@@ -17,13 +19,14 @@ type Stats = {
 export default async function AdminDashboard() {
   const { supabase } = await requireAdmin();
   const head = { count: "exact" as const, head: true };
-  const [{ data: stats }, { data: recent }, openReq, upcoming, vols] = await Promise.all([
+  const [{ data: stats }, { data: recent }, openReq, upcoming, vols, ticker] = await Promise.all([
     supabase.rpc("admin_stats").returns<Stats>(),
     supabase.from("audit_logs").select("id, action, table_name, record_id, created_at, actor:profiles(full_name)")
       .order("created_at", { ascending: false }).limit(6).returns<AuditRow[]>(),
     supabase.from("complaints").select("id", head).neq("status", "resolved"),
     supabase.from("events").select("id", head).gte("starts_at", new Date().toISOString()),
     supabase.from("members").select("id", head).eq("is_volunteer", true),
+    adminTicker(supabase),
   ]);
   const s = (stats ?? {}) as Partial<Stats>;
   const names = await auditNames(supabase, recent ?? []);
@@ -43,6 +46,7 @@ export default async function AdminDashboard() {
 
   return (
     <>
+      <div className="mb-5"><NewsTicker items={ticker} heading="Needs your attention" allHref="/admin/community" /></div>
       <PageHeader title="Dashboard" />
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         {big.map(({ label, value, icon: Icon, href, alert }) => (
