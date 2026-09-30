@@ -33,7 +33,7 @@ export function LoginForm({ notice, emailReset = false }: { notice?: string; ema
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ askEmail = false }: { askEmail?: boolean }) {
   const [state, action, pending] = useActionState(register, undefined);
   const { key, v } = useFieldValues(state);
   return (
@@ -45,6 +45,16 @@ export function RegisterForm() {
       </div>
       <PhoneInput id="mobile" name="mobile" label="Mobile number" autoComplete="username" required
         defaultCountry={v("mobile_country")} defaultValue={v("mobile")} hint="You will log in with this number." />
+      {askEmail && (
+        <div>
+          <label className="label" htmlFor="email">Email (for password reset)</label>
+          <input id="email" name="email" type="email" required maxLength={120} autoComplete="email" inputMode="email"
+            className="input" placeholder="yourname@gmail.com" defaultValue={v("email")} />
+          <p className="mt-1 text-xs text-slate-500">
+            If you forget your password, a code comes here. No email? Use a family member&apos;s Gmail. Only you can see it.
+          </p>
+        </div>
+      )}
       <div>
         <label className="label" htmlFor="password">Create a password</label>
         <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={8} />
@@ -57,8 +67,8 @@ export function RegisterForm() {
       <div>
         <label className="label" htmlFor="invite_code">Invite code</label>
         <input id="invite_code" name="invite_code" required autoComplete="off" autoCapitalize="characters"
-          className="input uppercase tracking-wider" placeholder="PC-XXXX-XXXX" defaultValue={v("invite_code")} />
-        <p className="mt-1 text-xs text-slate-500">Your personal code from the committee. It works once, only for your mobile number.</p>
+          className="input uppercase tracking-wider" placeholder="e.g. PZ-XXXX-XXXX" defaultValue={v("invite_code")} />
+        <p className="mt-1 text-xs text-slate-500">The invite code the committee gave you.</p>
       </div>
       <label className="flex items-start gap-3 rounded-xl bg-brand-50 p-3.5 text-sm text-slate-700">
         <input type="checkbox" name="consent" required defaultChecked={v("consent") === "on"} className="mt-0.5 size-5 shrink-0 accent-brand-700" />

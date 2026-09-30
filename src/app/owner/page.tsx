@@ -13,7 +13,8 @@ import {
 import { ActionButton } from "@/components/ActionButton";
 import { LogoMark } from "@/components/Brand";
 import { PasswordInput } from "@/components/PasswordInput";
-import { ChangePasscodeForm, ExportPasswordForm, SetupForm, UnlockForm } from "@/components/owner/OwnerForms";
+import { ChangePasscodeForm, ExportPasswordForm, SetupForm, SharedCodeForm, UnlockForm } from "@/components/owner/OwnerForms";
+import { getSharedCode } from "@/lib/shared-code";
 
 const WATCH = ["export_data", "set_role_admin", "set_role_resident", "delete_account", "reset_password",
   "deactivate_user", "activate_user", "approve_user", "reject_user", "create_invite"];
@@ -24,7 +25,7 @@ const OWNER_LABELS: Record<string, string> = {
   wrong_passcode: "⚠️ Wrong passcode typed", export_password_set: "Set the export password",
   export_turned_off: "Turned off downloads", app_closed: "Closed the app", app_opened: "Opened the app",
   invites_cancelled: "Cancelled unused invite codes", account_locked: "Locked an account",
-  account_unlocked: "Unlocked an account", admin_removed: "Removed admin rights", admin_added: "Made someone an admin", backup_downloaded: "Downloaded full backup",
+  account_unlocked: "Unlocked an account", shared_code_on: "Turned on the shared code", shared_code_off: "Turned off the shared code", admin_removed: "Removed admin rights", admin_added: "Made someone an admin", backup_downloaded: "Downloaded full backup",
 };
 
 function Gate({ children, title }: { children: React.ReactNode; title: string }) {
@@ -58,7 +59,7 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
   const q = String((await searchParams).q ?? "").replace(/\D/g, "");
   const admin = createAdminClient();
   const since = new Date(nowMs() - 30 * 86_400_000).toISOString();
-  const [{ data: people }, { data: events }, { data: ownerLogs }, invites, authUsers] = await Promise.all([
+  const [{ data: people }, { data: events }, { data: ownerLogs }, invites, authUsers, shared] = await Promise.all([
     admin.from("profiles").select("*").order("created_at", { ascending: false }).limit(3000).returns<Profile[]>(),
     admin.from("audit_logs").select("action, actor_id, record_id, created_at").in("action", WATCH)
       .gte("created_at", since).order("created_at", { ascending: false }).limit(300),
@@ -66,6 +67,7 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
     admin.from("invites").select("id", { count: "exact", head: true })
       .is("used_at", null).is("revoked_at", null).gt("expires_at", new Date(nowMs()).toISOString()),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    getSharedCode(),
   ]);
   const all = people ?? [];
   const name = new Map(all.map((p) => [p.id, p.full_name]));
@@ -165,6 +167,28 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
           <ExportPasswordForm isSet={state.export_password_set} />
         </section>
       </div>
+
+      <section className={`card mt-4 ${shared ? "border-accent-200 bg-accent-50" : ""}`}>
+        <h2 className="flex items-center gap-2 font-semibold"><Users className="size-5 text-brand-700" /> Shared registration code</h2>
+        {shared ? (
+          <>
+            <p className="mt-1 text-sm text-slate-600">
+              <b>On.</b> Anyone with this code can register (they still need admin approval). Admins see it on their Invite page.
+            </p>
+            <p className="my-3 rounded-2xl bg-surface py-3 text-center font-mono text-2xl font-bold tracking-[0.2em] text-brand-800 ring-1 ring-brand-200">{shared.code}</p>
+            <p className="mb-3 text-sm text-slate-600">
+              Works until <b>{showDateTime(shared.until)}</b> · <b>{shared.uses}</b> {shared.uses === 1 ? "family" : "families"} registered with it.
+              If it reaches the wrong people, make a new code or turn it off.
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 mb-3 text-sm text-slate-600">
+            Off. Only personal one-time codes work. Turn this on for the first big sign-up: one code for all families,
+            which the admins share in the WhatsApp group. Every new account still needs admin approval.
+          </p>
+        )}
+        <SharedCodeForm active={!!shared} />
+      </section>
 
       <section className="card mt-4">
         <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck className="size-5 text-brand-700" /> Monthly security check (last 30 days)</h2>

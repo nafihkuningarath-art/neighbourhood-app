@@ -100,6 +100,27 @@ export async function revokeAllInvites(): Promise<FormState> {
   return { ok: `${data ?? 0} unused codes cancelled.` };
 }
 
+/** Shared registration code for the first big sign-up. A NEW random code each time it's turned on. */
+export async function sharedCodeOn(_: FormState, fd: FormData): Promise<FormState> {
+  const { user } = await requireOwner();
+  const days = Number(fd.get("days"));
+  if (![7, 14, 30, 60].includes(days)) return { error: "Please choose how long it works." };
+  const { data } = await createAdminClient().rpc("sys_shared_code_on", { p_owner: user.id, p_days: days });
+  if (typeof data !== "string" || !data.startsWith("PZ-")) return { error: "Could not turn it on." };
+  refresh();
+  revalidatePath("/admin/invites");
+  return { ok: `Shared code ${data} is on for ${days} days. Admins can see it on their Invite page.` };
+}
+
+export async function sharedCodeOff(): Promise<FormState> {
+  const { user } = await requireOwner();
+  const { data } = await createAdminClient().rpc("sys_shared_code_off", { p_owner: user.id });
+  if (data !== "ok") return { error: "Could not turn it off." };
+  refresh();
+  revalidatePath("/admin/invites");
+  return { ok: "Shared code turned off. It stops working now. Personal codes still work." };
+}
+
 /* ------------------------------- Accounts ------------------------------- */
 
 export async function lockAccount(_: FormState, fd: FormData): Promise<FormState> {

@@ -1,9 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { homeFor } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
 import { checkPassword, mobileToLoginEmail, readMobile, MOBILE_ERROR, text, fail } from "@/lib/validate";
 import type { FormState, Profile } from "@/lib/types";
 
@@ -32,6 +35,9 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const pwError = checkPassword(password);
   if (pwError) return fail(fd, pwError);
   if (password !== confirm) return fail(fd, "The two passwords don't match.");
+  const askEmail = emailForAll();
+  const email = askEmail ? readEmail(fd.get("email")) : null;
+  if (askEmail && !email) return fail(fd, "Please enter a correct email address (for password reset).");
   if (!invite_code) return fail(fd, "Please enter your invite code.");
   if (fd.get("consent") !== "on") return fail(fd, "Please tick the consent box to continue.");
 
@@ -44,6 +50,12 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if (error) return fail(fd, friendlyAuthError(error));
   if (!data.session) return { ok: "Registered! Please log in with your mobile number and password." };
 
+  // Send the 6-digit code to confirm their recovery email (they type it on the next screen)
+  if (email && data.user) {
+    const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: data.user.id, p_purpose: "verify", p_email: email });
+    if (typeof code === "string" && /^\d{6}$/.test(code) && (await sendCodeEmail(email, code, "verify")))
+      (await cookies()).set(VERIFY_COOKIE, email, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 15 * 60, path: "/" });
+  }
   redirect("/pending");
 }
 

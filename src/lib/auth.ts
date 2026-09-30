@@ -30,6 +30,14 @@ export async function requireMember() {
   return { ...me, profile: me.profile as Profile };
 }
 
+/** Logged in and not rejected / turned off (people still waiting for approval are allowed) */
+export async function requireAccount() {
+  const me = await getMe();
+  if (!me.user || !me.profile) redirect("/login");
+  if (!me.profile.is_active || !["pending", "approved"].includes(me.profile.status)) redirect("/pending");
+  return { ...me, user: me.user, profile: me.profile };
+}
+
 /** Page needs an approved, active admin */
 export async function requireAdmin() {
   const me = await requireMember();

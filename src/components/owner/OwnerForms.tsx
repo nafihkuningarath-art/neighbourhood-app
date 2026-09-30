@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
-import { KeyRound, Lock, ShieldCheck } from "lucide-react";
-import { changePasscode, setExportPassword, setupPasscode, unlockOwner } from "@/app/actions/owner";
+import { KeyRound, Lock, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { changePasscode, setExportPassword, setupPasscode, sharedCodeOff, sharedCodeOn, unlockOwner } from "@/app/actions/owner";
 import { FormMessage } from "../FormMessage";
 import { PasswordInput } from "../PasswordInput";
 
@@ -71,6 +71,33 @@ export function ExportPasswordForm({ isSet }: { isSet: boolean }) {
         </form>
       )}
       <FormMessage state={state} />
+    </div>
+  );
+}
+
+/** Owner: turn the shared registration code on (new random code) or off */
+export function SharedCodeForm({ active }: { active: boolean }) {
+  const [state, action, pending] = useActionState(sharedCodeOn, undefined);
+  const [offState, off, turningOff] = useActionState(sharedCodeOff, undefined);
+  return (
+    <div className="space-y-3">
+      <form action={action} className="flex gap-2">
+        <select name="days" defaultValue="30" className="input" aria-label="How long it works">
+          <option value="7">For 7 days</option>
+          <option value="14">For 14 days</option>
+          <option value="30">For 30 days</option>
+          <option value="60">For 60 days</option>
+        </select>
+        <button disabled={pending} className="btn-primary shrink-0">
+          {active ? <RefreshCw className="size-5" /> : <Users className="size-5" />} {pending ? "…" : active ? "New code" : "Turn on"}
+        </button>
+      </form>
+      {active && (
+        <form action={off}>
+          <button disabled={turningOff} className="btn-secondary w-full text-heart-600">{turningOff ? "Turning off…" : "Turn off shared code"}</button>
+        </form>
+      )}
+      <FormMessage state={offState ?? state} />
     </div>
   );
 }

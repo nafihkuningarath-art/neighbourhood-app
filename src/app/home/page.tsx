@@ -7,6 +7,7 @@ import { InstallApp } from "@/components/InstallApp";
 import { LogoMark } from "@/components/Brand";
 import { NotificationToggle } from "@/components/NotificationToggle";
 import { NewsTicker } from "@/components/NewsTicker";
+import { RecoveryReminder } from "@/components/RecoveryReminder";
 import { residentTicker } from "@/lib/ticker";
 
 export default async function ResidentHome() {
@@ -45,6 +46,8 @@ export default async function ResidentHome() {
       </header>
 
       <NewsTicker items={ticker} heading="What's new" allHref="/home/news" />
+
+      <RecoveryReminder userId={user.id} />
 
       <NotificationToggle compact />
 

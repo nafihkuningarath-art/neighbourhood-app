@@ -1,10 +1,11 @@
 "use server";
 
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { requireMember } from "@/lib/auth";
+import { requireAccount } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { emailEnabled, maskEmail, readEmail, sendCodeEmail } from "@/lib/email";
+import { emailEnabled, maskEmail, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
 import { alertOwner } from "@/lib/owner";
 import { checkPassword, fail, MOBILE_ERROR, readMobile } from "@/lib/validate";
 import type { FormState } from "@/lib/types";
@@ -14,7 +15,7 @@ const OFF = "Email codes are not switched on yet. Please ask the committee.";
 /* --------------------- Adding a recovery email (logged in) --------------------- */
 
 export async function sendVerifyCode(_: FormState, fd: FormData): Promise<FormState> {
-  const { user } = await requireMember();
+  const { user } = await requireAccount();
   if (!emailEnabled()) return { error: OFF };
   const email = readEmail(fd.get("email"));
   if (!email) return fail(fd, "Please enter a correct email address.");
@@ -26,7 +27,7 @@ export async function sendVerifyCode(_: FormState, fd: FormData): Promise<FormSt
 }
 
 export async function confirmVerifyCode(_: FormState, fd: FormData): Promise<FormState> {
-  const { user } = await requireMember();
+  const { user } = await requireAccount();
   const admin = createAdminClient();
   const { data } = await admin.rpc("sys_email_code_check", { p_user: user.id, p_purpose: "verify", p_code: String(fd.get("code") ?? "") });
   const r = (data ?? {}) as { status?: string; email?: string };
@@ -37,14 +38,18 @@ export async function confirmVerifyCode(_: FormState, fd: FormData): Promise<For
     return { error: msg, values: { email: String(fd.get("email") ?? ""), step: r.status === "wrong" ? "code" : "email", __t: String(Date.now()) } };
   }
   await admin.rpc("sys_recovery_email_set", { p_user: user.id, p_email: r.email });
-  revalidatePath("/home/account");
+  (await cookies()).delete(VERIFY_COOKIE);
+  revalidatePath("/home", "layout");
+  revalidatePath("/admin");
+  revalidatePath("/pending");
   return { ok: `Saved. If you forget your password, a code will be sent to ${maskEmail(r.email)}.` };
 }
 
 export async function removeRecoveryEmail(): Promise<FormState> {
-  const { user } = await requireMember();
+  const { user } = await requireAccount();
   await createAdminClient().rpc("sys_recovery_email_remove", { p_user: user.id });
-  revalidatePath("/home/account");
+  revalidatePath("/home", "layout");
+  revalidatePath("/admin");
   return { ok: "Recovery email removed." };
 }
 

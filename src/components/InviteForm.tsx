@@ -69,3 +69,29 @@ export function InviteForm({ site }: { site: string }) {
     </form>
   );
 }
+
+/** Admins: the shared code for everyone (only while the owner has it on), ready to post in the WhatsApp group */
+export function SharedCodeShare({ code, until, site }: { code: string; until: string; site: string }) {
+  const [copied, setCopied] = useState(false);
+  const message =
+    `Pazhanjana Care — register your family\n\n` +
+    `1. Open ${site}/register\n` +
+    `2. Use your own mobile number\n` +
+    `3. Invite code: ${code}\n\n` +
+    `The committee will check and approve your account. Please share this only with families in our area.`;
+  return (
+    <div className="space-y-3 text-center">
+      <p className="rounded-2xl bg-surface py-3 font-mono text-2xl font-bold tracking-[0.2em] text-brand-800 ring-1 ring-brand-200">{code}</p>
+      <p className="text-xs text-slate-500">One code for every family, until {when(until)}. Each new account still needs your approval.</p>
+      <div className="grid grid-cols-2 gap-3">
+        <a href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer" className="btn-primary">
+          <MessageCircle className="size-5" /> Share on WhatsApp
+        </a>
+        <button type="button" className="btn-secondary"
+          onClick={async () => { await navigator.clipboard.writeText(message); setCopied(true); }}>
+          {copied ? <Check className="size-5" /> : <Copy className="size-5" />} {copied ? "Copied" : "Copy message"}
+        </button>
+      </div>
+    </div>
+  );
+}

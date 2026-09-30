@@ -5,6 +5,18 @@ export function emailEnabled() {
   return !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM;
 }
 
+/**
+ * Email codes can reach EVERY resident only after our own domain is verified in Resend.
+ * With the test sender (onboarding@resend.dev) Resend only delivers to the account owner,
+ * so the "email required at registration" step stays off until EMAIL_FROM uses our domain.
+ */
+export function emailForAll() {
+  return emailEnabled() && !/@resend\.dev>?\s*$/i.test(process.env.EMAIL_FROM ?? "");
+}
+
+/** Remembers (on this phone only, for 15 minutes) which email the code was sent to at registration */
+export const VERIFY_COOKIE = "pc_ve";
+
 export function maskEmail(email: string) {
   const [name, domain] = email.split("@");
   if (!domain) return "your email";

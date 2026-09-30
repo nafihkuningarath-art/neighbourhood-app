@@ -7,6 +7,7 @@ import { auditNames } from "@/lib/audit-names";
 import { ActivityList } from "@/components/ActivityList";
 import { PageHeader } from "@/components/PageHeader";
 import { NewsTicker } from "@/components/NewsTicker";
+import { RecoveryReminder } from "@/components/RecoveryReminder";
 import { adminTicker } from "@/lib/ticker";
 
 export const metadata: Metadata = { title: "Admin dashboard" };
@@ -17,7 +18,7 @@ type Stats = {
 };
 
 export default async function AdminDashboard() {
-  const { supabase } = await requireAdmin();
+  const { supabase, user } = await requireAdmin();
   const head = { count: "exact" as const, head: true };
   const [{ data: stats }, { data: recent }, openReq, upcoming, vols, ticker] = await Promise.all([
     supabase.rpc("admin_stats").returns<Stats>(),
@@ -47,6 +48,7 @@ export default async function AdminDashboard() {
   return (
     <>
       <div className="mb-5"><NewsTicker items={ticker} heading="Needs your attention" allHref="/admin/community" /></div>
+      <div className="mb-5 empty:hidden"><RecoveryReminder userId={user.id} /></div>
       <PageHeader title="Dashboard" />
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         {big.map(({ label, value, icon: Icon, href, alert }) => (

@@ -38,7 +38,7 @@ export default async function Account() {
           <ChevronRight className="size-5 text-slate-400" />
         </Link>
         <section className="card"><NameForm name={profile.full_name} /></section>
-        {withEmail && <RecoveryEmailCard current={recovery ? maskEmail(recovery) : null} />}
+        {withEmail && <div id="recovery" className="scroll-mt-24"><RecoveryEmailCard current={recovery ? maskEmail(recovery) : null} /></div>}
         <section className="card">
           <h2 className="mb-3 font-semibold">Change password</h2>
           <ChangePasswordForm />
