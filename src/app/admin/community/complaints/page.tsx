@@ -8,11 +8,13 @@ import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { StatusPill } from "@/components/community/StatusPill";
 import { ComplaintAdminForm } from "@/components/community/AdminForms";
+import { FileGallery } from "@/components/FileGallery";
+import { complaintLinks } from "@/lib/complaint-files";
 
 export const metadata: Metadata = { title: "Requests & complaints" };
 
 type Row = Complaint & {
-  households: { id: string; house_name: string; house_number: string; family_code: string | null;
+  households: { id: string; house_name: string; house_number: string | null; family_code: string | null;
     owner: { full_name: string; mobile: string } | null } | null;
 };
 
@@ -27,6 +29,7 @@ export default async function Complaints({ searchParams }: PageProps<"/admin/com
   if (filter === "active") q = q.neq("status", "resolved");
   else if (filter !== "all") q = q.eq("status", filter);
   const { data: rows } = await q.returns<Row[]>();
+  const links = await complaintLinks(rows ?? []);
 
   const tabs = [
     { key: "active", label: "Not solved" },
@@ -60,6 +63,7 @@ export default async function Complaints({ searchParams }: PageProps<"/admin/com
                   <StatusPill status={c.status} />
                 </div>
                 {c.description && <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{c.description}</p>}
+                <FileGallery files={c.files} links={links} />
                 <p className="mt-2 text-sm text-slate-600">
                   {h ? <Link href={`/admin/households/${h.id}`} className="font-semibold text-brand-700">{h.house_name} ({h.family_code ?? h.house_number})</Link> : "—"}
                   {owner && <> · {owner.full_name} · {showMobile(owner.mobile)}</>}
@@ -69,7 +73,7 @@ export default async function Complaints({ searchParams }: PageProps<"/admin/com
                   <div className="mt-2 flex flex-wrap gap-2">
                     <a href={`tel:+${owner.mobile}`} className="btn-secondary btn-sm"><Phone className="size-4" /> Call</a>
                     <WhatsAppButton mobile={owner.mobile}
-                      text={`Hello ${owner.full_name}, this is Pazhanjana Care committee about your request "${c.title}".`} />
+                      text={`Hello ${owner.full_name}, this is PJ Care committee about your request "${c.title}".`} />
                   </div>
                 )}
                 <ComplaintAdminForm id={c.id} status={c.status} note={c.admin_note} />

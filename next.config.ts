@@ -12,6 +12,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false, // hide the round "N" button while testing (it covered the Home tab)
+  // Forms can carry 2 photos (made small on the phone first, ~300 KB each). Vercel's own limit is 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Events" };
 
 type Rsvp = {
   event_id: string; going: boolean; people: number;
-  households: { house_name: string; house_number: string; family_code: string | null } | null;
+  households: { house_name: string; house_number: string | null; family_code: string | null } | null;
 };
 
 export default async function Events() {

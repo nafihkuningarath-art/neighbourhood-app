@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Droplet, House, IdCard, LifeBuoy, Siren, UserPlus, Users } from "lucide-react";
+import { Camera, ChevronRight, Droplet, House, IdCard, LifeBuoy, Siren, UserPlus, Users } from "lucide-react";
 import { requireMember } from "@/lib/auth";
 import { ageFrom, greeting } from "@/lib/format";
 import type { Household, Member } from "@/lib/types";
@@ -8,6 +8,7 @@ import { LogoMark } from "@/components/Brand";
 import { NotificationToggle } from "@/components/NotificationToggle";
 import { NewsTicker } from "@/components/NewsTicker";
 import { RecoveryReminder } from "@/components/RecoveryReminder";
+import { missingFor } from "@/lib/people-files";
 import { residentTicker } from "@/lib/ticker";
 
 export default async function ResidentHome() {
@@ -19,7 +20,7 @@ export default async function ResidentHome() {
   ]);
 
   const members = house?.members ?? [];
-  const firstName = profile.full_name.split(" ")[0];
+  const needDetails = members.filter((m) => { const x = missingFor(m); return x.photo || x.id || x.dob; }).length;
 
   return (
     <div className="page-enter space-y-5">
@@ -37,7 +38,7 @@ export default async function ResidentHome() {
           )}
         </div>
         <p className="relative mt-5 text-sm text-brand-100">{greeting()},</p>
-        <h1 className="relative text-3xl font-bold tracking-tight">{firstName} 👋</h1>
+        <h1 className="relative text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{profile.full_name} 👋</h1>
         {house && (
           <p className="relative mt-1 text-sm text-brand-100">
             {house.house_name} · {members.length} {members.length === 1 ? "member" : "members"}
@@ -49,12 +50,23 @@ export default async function ResidentHome() {
 
       <RecoveryReminder userId={user.id} />
 
+      {needDetails > 0 && (
+        <Link href="/home/members" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700"><Camera className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Add photos & ID proof</p>
+            <p className="text-sm text-slate-600">{needDetails} {needDetails === 1 ? "person needs" : "people need"} a clear photo, ID (18+) or date of birth.</p>
+          </div>
+          <ChevronRight className="size-5 shrink-0 text-slate-400" />
+        </Link>
+      )}
+
       <NotificationToggle compact />
 
       {!house ? (
         <div className="card border-brand-600 bg-brand-50">
           <h2 className="font-semibold text-brand-900">Step 1: Add your house details</h2>
-          <p className="mt-1 text-sm text-brand-900/80">Add your house name and number, then add your family members.</p>
+          <p className="mt-1 text-sm text-brand-900/80">Add your house name and area, then add your family members.</p>
           <Link href="/home/household" className="btn-primary mt-4 w-full">
             <House className="size-5" /> Add my house
           </Link>
@@ -70,7 +82,7 @@ export default async function ResidentHome() {
                 {house.family_code && <span className="ml-2 badge bg-accent-50 text-accent-700">{house.family_code}</span>}
               </p>
               <p className="truncate text-sm text-slate-500">
-                No. {house.house_number}{house.local_area ? ` · ${house.local_area}` : ""}
+                {[house.house_number && `No. ${house.house_number}`, house.local_area].filter(Boolean).join(" · ") || "Tap to add area / ward"}
               </p>
             </div>
             <ChevronRight className="size-5 text-slate-400" />

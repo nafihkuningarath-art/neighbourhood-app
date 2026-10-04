@@ -1,5 +1,5 @@
 import { countryByIso } from "./countries";
-import { BLOOD_GROUPS, GENDERS, RELATIONS } from "./types";
+import { ADULT_AGE, ID_AGE, BLOOD_GROUPS, GENDERS, ID_TYPES, RELATIONS, WARDS, WORK_STATUSES, type IdType, type WorkStatus } from "./types";
 
 export const MOBILE_ERROR = "Please enter a correct mobile number for the selected country.";
 
@@ -95,21 +95,45 @@ export type MemberInput = {
   blood_group: string | null;
   is_volunteer: boolean;
   volunteer_skills: string | null;
+  id_type: IdType | null;
+  id_last4: string | null;
+  work_status: WorkStatus | null;
+  work_country: string | null;
+  work_city: string | null;
 };
 
-export function readMember(fd: FormData): { data?: MemberInput; error?: string } {
+/** Age in full years on today's date ("YYYY-MM-DD") */
+export function ageOn(dob: string, today = new Date()) {
+  const [y, m, d] = dob.split("-").map(Number);
+  let age = today.getFullYear() - y;
+  if (today.getMonth() + 1 < m || (today.getMonth() + 1 === m && today.getDate() < d)) age--;
+  return age;
+}
+
+/** Tidy a city name: "  sohar " -> "Sohar" */
+export function cleanCity(v: string) {
+  return v.trim().replace(/\s+/g, " ").toLowerCase().replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase()).slice(0, 60);
+}
+
+/**
+ * A person's details. Date of birth is needed to know who is 18+.
+ * 18+ also gives ID (type + last 4 digits) and work details.
+ */
+export function readMember(fd: FormData): { data?: MemberInput; error?: string; adult?: boolean; needsId?: boolean } {
   const full_name = text(fd, "full_name", 100);
-  if (full_name.length < 2) return { error: "Please enter the member's full name." };
+  if (full_name.length < 2) return { error: "Please enter the full name." };
 
   const relation = text(fd, "relation", 40);
   if (!(RELATIONS as readonly string[]).includes(relation)) return { error: "Please choose a relation." };
 
   const gender = optionalText(fd, "gender", 10);
-  if (gender && !(GENDERS as readonly string[]).includes(gender)) return { error: "Please choose a gender." };
+  if (!gender || !(GENDERS as readonly string[]).includes(gender)) return { error: "Please choose a gender." };
 
   const date_of_birth = readDob(fd);
-  if (date_of_birth === false)
-    return { error: "Please choose a correct date of birth: day, month and year (or leave all three empty)." };
+  if (!date_of_birth) return { error: "Please choose the date of birth: day, month and year." };
+  const age = ageOn(date_of_birth);
+  const adult = age >= ADULT_AGE;
+  const needsId = age >= ID_AGE;
 
   const mobile = readMobile(fd, "mobile");
   if (mobile === false) return { error: MOBILE_ERROR };
@@ -119,7 +143,39 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string }
     return { error: "Please choose a blood group from the list." };
   const is_volunteer = fd.get("is_volunteer") === "on";
 
+  // ID proof (5+): type + last 4 digits only (never the full number). Driving licence only 18+.
+  let id_type: IdType | null = null, id_last4: string | null = null;
+  if (needsId) {
+    const t = optionalText(fd, "id_type", 10);
+    const l4 = text(fd, "id_last4", 10).replace(/\s/g, "").toUpperCase();
+    if (!t || !(ID_TYPES as readonly string[]).includes(t)) return { error: "Please choose the ID proof: Aadhaar, Passport or Driving licence." };
+    if (t === "licence" && !adult) return { error: "A driving licence is only for 18 and above. Please use Aadhaar or Passport." };
+    if (!/^[0-9A-Z]{4}$/.test(l4)) return { error: "Please type only the LAST 4 digits/letters of the ID number." };
+    id_type = t as IdType; id_last4 = l4;
+  }
+
+  // Work (18+)
+  let work_status: WorkStatus | null = null, work_country: string | null = null, work_city: string | null = null;
+  if (adult) {
+    const w = optionalText(fd, "work_status", 12);
+    if (!w || !(WORK_STATUSES as readonly string[]).includes(w)) return { error: "Please say if this person is working (not working / in India / abroad)." };
+    work_status = w as WorkStatus;
+    if (work_status === "local") {
+      work_city = cleanCity(text(fd, "work_city", 60));
+      if (work_city.length < 2) return { error: "Please type the town / city where this person works and pick it from the list." };
+    }
+    if (work_status === "abroad") {
+      const c = text(fd, "work_country", 2);
+      if (!countryByIso(c) || c === "IN") return { error: "Please choose the country where this person works." };
+      const city = cleanCity(text(fd, "work_city", 60));
+      if (city.length < 2) return { error: "Please type the city where this person works and pick it from the list, e.g. Sohar, Oman." };
+      work_country = c; work_city = city;
+    }
+  }
+
   return {
+    adult,
+    needsId,
     data: {
       blood_group,
       is_volunteer,
@@ -131,35 +187,45 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string }
       mobile,
       occupation: optionalText(fd, "occupation", 80),
       notes: optionalText(fd, "notes", 300),
+      id_type, id_last4, work_status, work_country, work_city,
     },
   };
 }
 
 export type HouseholdInput = {
   house_name: string;
-  house_number: string;
+  house_number: string | null;
   address: string | null;
-  local_area: string | null;
+  local_area: string;
   extra_contact: string | null;
 };
 
 export function readHousehold(fd: FormData): { data?: HouseholdInput; error?: string } {
   const house_name = text(fd, "house_name", 80);
   const house_number = text(fd, "house_number", 20);
+  const local_area = text(fd, "local_area", 40);
   if (house_name.length < 2) return { error: "Please enter the house name." };
-  if (!house_number) return { error: "Please enter the house number." };
+  if (!(WARDS as readonly string[]).includes(local_area)) return { error: "Please choose your area / ward from the list." };
 
   const extra_contact = readMobile(fd, "extra_contact");
   if (extra_contact === false) return { error: MOBILE_ERROR };
   return {
     data: {
       house_name,
-      house_number: house_number.toUpperCase(),
+      house_number: house_number ? house_number.toUpperCase() : null,
       address: optionalText(fd, "address", 200),
-      local_area: optionalText(fd, "local_area", 80),
+      local_area,
       extra_contact,
     },
   };
+}
+
+/** Friendly message when a phone number is already used somewhere in PJ Care (null = some other error) */
+export function mobileTakenMessage(e: { code?: string; message: string } | null) {
+  if (!e) return null;
+  if (e.message.includes("MOBILE_TAKEN") || (e.code === "23505" && e.message.includes("mobile")))
+    return "This mobile number is already added in PJ Care. Each number can be used only once.";
+  return null;
 }
 
 /** Only allow redirects to our own pages */

@@ -29,8 +29,8 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
   if (!emailEnabled()) return false;
   const title = purpose === "verify" ? "Confirm your recovery email" : "Reset your password";
   const line = purpose === "verify"
-    ? "Use this code to confirm this email for your Pazhanjana Care account."
-    : "Someone (hopefully you) asked to reset your Pazhanjana Care password. Use this code:";
+    ? "Use this code to confirm this email for your PJ Care account."
+    : "Someone (hopefully you) asked to reset your PJ Care password. Use this code:";
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#F5F0E8;border-radius:16px;color:#2A261E">
       <h2 style="margin:0 0 12px;color:#475430">${title}</h2>
@@ -46,7 +46,7 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
       body: JSON.stringify({
         from: process.env.EMAIL_FROM,
         to: [to],
-        subject: `${code} is your Pazhanjana Care code`,
+        subject: `${code} is your PJ Care code`,
         html,
         text: `${title}\n\n${line}\n\n${code}\n\nIt works for 10 minutes, only once. Never share this code.`,
       }),

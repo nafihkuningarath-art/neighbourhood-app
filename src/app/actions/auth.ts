@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { homeFor } from "@/lib/auth";
+import { homeFor, requireAccount } from "@/lib/auth";
+import { readRegistrationDetails, saveRegistrationDetails } from "@/lib/registration";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
 import { checkPassword, mobileToLoginEmail, readMobile, MOBILE_ERROR, text, fail } from "@/lib/validate";
@@ -18,11 +19,21 @@ function friendlyAuthError(e: { code?: string; message: string; status?: number 
   if (e.code === "user_already_exists" || msg.includes("already registered"))
     return "This mobile number is already registered. Please log in instead.";
   if (msg.includes("database error saving new user") || e.code === "unexpected_failure")
-    return "Registration failed. The invite code may be wrong, already used, expired, or made for a different mobile number. Please ask the committee for a new code.";
+    return "Registration failed. The invite code may be wrong or expired, or this number is already added in a family. Please check with the committee.";
   if (e.code === "weak_password") return "Please choose a stronger password.";
   return "Something went wrong. Please try again.";
 }
 
+/** Error that also tells the form which step to go back to (0 account, 1 about you, 2 house, 3 send) */
+function failAt(fd: FormData, error: string, step: number): FormState {
+  const f = fail(fd, error);
+  return { ...f, values: { ...f.values, __step: String(step) } };
+}
+
+/**
+ * Registration: account + your details (photo, ID, work) + your house, all checked BEFORE the
+ * account is made. Then it waits for admin approval.
+ */
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const full_name = text(fd, "full_name", 100);
   const mobile = readMobile(fd, "mobile");
@@ -30,16 +41,23 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const confirm = String(fd.get("confirm") ?? "");
   const invite_code = text(fd, "invite_code", 50).replace(/\s/g, "").toUpperCase();
 
-  if (full_name.length < 2) return fail(fd, "Please enter your full name.");
-  if (!mobile) return fail(fd, MOBILE_ERROR);
-  const pwError = checkPassword(password);
-  if (pwError) return fail(fd, pwError);
-  if (password !== confirm) return fail(fd, "The two passwords don't match.");
+  if (full_name.length < 2) return failAt(fd, "Please enter your full name.", 0);
+  if (!mobile) return failAt(fd, MOBILE_ERROR, 0);
   const askEmail = emailForAll();
   const email = askEmail ? readEmail(fd.get("email")) : null;
-  if (askEmail && !email) return fail(fd, "Please enter a correct email address (for password reset).");
-  if (!invite_code) return fail(fd, "Please enter your invite code.");
-  if (fd.get("consent") !== "on") return fail(fd, "Please tick the consent box to continue.");
+  if (askEmail && !email) return failAt(fd, "Please enter a correct email address (for password reset).", 0);
+  const pwError = checkPassword(password);
+  if (pwError) return failAt(fd, pwError, 0);
+  if (password !== confirm) return failAt(fd, "The two passwords don't match.", 0);
+  if (!invite_code) return failAt(fd, "Please enter your invite code.", 0);
+
+  const details = await readRegistrationDetails(fd, full_name);
+  if ("error" in details) return failAt(fd, details.error, details.step);
+  if (fd.get("consent") !== "on") return failAt(fd, "Please tick the consent box to continue.", 3);
+
+  // A number already added in a family can't register again
+  const { count } = await createAdminClient().from("members").select("id", { count: "exact", head: true }).eq("mobile", mobile);
+  if (count) return failAt(fd, "This mobile number is already added in a family on PJ Care. Each number can be used only once.", 0);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -47,15 +65,29 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
     password,
     options: { data: { full_name, mobile, invite_code, consent: true } },
   });
-  if (error) return fail(fd, friendlyAuthError(error));
-  if (!data.session) return { ok: "Registered! Please log in with your mobile number and password." };
+  if (error) return failAt(fd, friendlyAuthError(error), 0);
+  if (!data.session || !data.user) return { ok: "Registered! Please log in with your mobile number and password." };
+
+  const saved = await saveRegistrationDetails(data.user.id, mobile, details.data);
 
   // Send the 6-digit code to confirm their recovery email (they type it on the next screen)
-  if (email && data.user) {
+  if (email) {
     const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: data.user.id, p_purpose: "verify", p_email: email });
     if (typeof code === "string" && /^\d{6}$/.test(code) && (await sendCodeEmail(email, code, "verify")))
       (await cookies()).set(VERIFY_COOKIE, email, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 15 * 60, path: "/" });
   }
+  redirect("error" in saved ? "/pending?retry=1" : "/pending");
+}
+
+/** Waiting for approval but the details didn't save the first time: fill them in again */
+export async function completeRegistration(_: FormState, fd: FormData): Promise<FormState> {
+  const { user, profile } = await requireAccount();
+  if (profile.status !== "pending") redirect(homeFor(profile));
+  const details = await readRegistrationDetails(fd, profile.full_name);
+  if ("error" in details) return failAt(fd, details.error, details.step);
+  const saved = await saveRegistrationDetails(user.id, profile.mobile, details.data);
+  if ("error" in saved) return failAt(fd, saved.error, 2);
+  revalidatePath("/pending");
   redirect("/pending");
 }
 

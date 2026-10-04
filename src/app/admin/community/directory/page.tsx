@@ -75,7 +75,7 @@ export default async function Directory({ searchParams }: PageProps<"/admin/comm
                 {phone && (
                   <div className="mt-2 flex gap-2">
                     <a href={`tel:+${phone}`} className="btn-secondary btn-sm"><Phone className="size-4" /> Call</a>
-                    <WhatsAppButton mobile={phone} text={`Hello ${m.full_name}, this is Pazhanjana Care committee.`} />
+                    <WhatsAppButton mobile={phone} text={`Hello ${m.full_name}, this is PJ Care committee.`} />
                   </div>
                 )}
               </li>

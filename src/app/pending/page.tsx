@@ -6,6 +6,7 @@ import { getMe, isApproved, homeFor } from "@/lib/auth";
 import { emailForAll, maskEmail, readEmail, VERIFY_COOKIE } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { RecoveryEmailCard } from "@/components/RecoveryEmailCard";
+import { RegisterForm } from "@/components/AuthForms";
 import { logout } from "@/app/actions/auth";
 import { showMobile } from "@/lib/format";
 import { LogoMark } from "@/components/Brand";
@@ -13,8 +14,9 @@ import { NotificationToggle } from "@/components/NotificationToggle";
 
 export const metadata: Metadata = { title: "Account status" };
 
-export default async function PendingPage() {
+export default async function PendingPage({ searchParams }: PageProps<"/pending">) {
   const { user, profile } = await getMe();
+  const { retry } = await searchParams;
   if (!user) redirect("/login");
   if (isApproved(profile)) redirect(homeFor(profile));
 
@@ -31,6 +33,12 @@ export default async function PendingPage() {
 
   // While waiting: confirm the recovery email typed at registration (code already sent)
   const waiting = profile?.status === "pending" && profile.is_active;
+  // Details (house + own photo/ID) must be saved before the admin can approve
+  let house: { house_name: string; local_area: string | null; family_code: string | null } | null = null;
+  if (waiting) {
+    const { data } = await createAdminClient().from("households").select("house_name, local_area, family_code").eq("owner_id", user.id).maybeSingle();
+    house = data;
+  }
   let recovery: string | null = null;
   let sentTo: string | null = null;
   if (waiting && emailForAll()) {
@@ -50,6 +58,23 @@ export default async function PendingPage() {
       {profile && (
         <p className="mt-4 text-sm text-slate-500">
           Registered as <b>{profile.full_name}</b> · {showMobile(profile.mobile)}
+        </p>
+      )}
+      {waiting && !house && (
+        <div className="mt-6 w-full text-left">
+          <div className="card border-accent-200">
+            <h2 className="font-semibold">Finish your registration</h2>
+            <p className="mb-4 text-sm text-slate-600">
+              {retry ? "Your details didn't save. Please fill them in again." : "Add your details and house so the committee can approve you."}
+            </p>
+            <RegisterForm mode="complete" />
+          </div>
+        </div>
+      )}
+      {waiting && house && (
+        <p className="mt-4 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-800">
+          ✓ Details sent: <b>{house.house_name}</b>{house.local_area ? `, ${house.local_area}` : ""}
+          {house.family_code ? ` · ${house.family_code}` : ""}
         </p>
       )}
       {waiting && emailForAll() && (

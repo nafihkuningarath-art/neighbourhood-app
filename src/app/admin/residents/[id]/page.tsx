@@ -37,7 +37,7 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
           <a href={`tel:+${p.mobile}`} className="flex items-center gap-1.5 font-medium text-brand-700">
             <Phone className="size-4" /> {showMobile(p.mobile)}
           </a>
-          <WhatsAppButton mobile={p.mobile} text={`Hello ${p.full_name}, this is the Pazhanjana Care committee.`} />
+          <WhatsAppButton mobile={p.mobile} text={`Hello ${p.full_name}, this is the PJ Care committee.`} />
           <p className="text-slate-500">Registered: {showDateTime(p.created_at)}</p>
           {p.approved_at && <p className="text-slate-500">Approved: {showDateTime(p.approved_at)}</p>}
           <p className="text-slate-500">Consent given: {p.consent_given ? "Yes" : "No"}</p>
@@ -47,7 +47,7 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
           <h2 className="mb-2 flex items-center gap-2 font-semibold"><Building2 className="size-5 text-brand-700" /> House</h2>
           {house ? (
             <Link href={`/admin/households/${house.id}`} prefetch={false} className="font-medium text-brand-700">
-              {house.house_name} (No. {house.house_number}) →
+              {house.house_name}{house.house_number ? ` (No. ${house.house_number})` : ""} →
             </Link>
           ) : (
             <div className="flex items-center justify-between gap-3 text-sm text-slate-500">

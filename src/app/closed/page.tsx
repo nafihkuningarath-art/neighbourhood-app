@@ -19,7 +19,7 @@ export default async function Closed() {
       </span>
       <h1 className="mt-5 text-2xl font-bold">Closed for maintenance</h1>
       <p className="mt-3 text-slate-600">
-        Pazhanjana Care is closed for a short time for maintenance. Your details are safe. Please try again later.
+        PJ Care is closed for a short time for maintenance. Your details are safe. Please try again later.
       </p>
       <form action={logout} className="mt-8 w-full">
         <button className="btn-secondary w-full">Log out</button>

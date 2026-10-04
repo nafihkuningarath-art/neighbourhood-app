@@ -7,6 +7,10 @@ import { requireAdmin, requireMember } from "@/lib/auth";
 import { sendPush } from "@/lib/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BUCKET, FILE_TYPES, filesExist, readPostFiles, removeFolder } from "@/lib/files";
+import {
+  COMPLAINT_BUCKET, COMPLAINT_TYPES, MAX_COMPLAINT_FILES, MAX_COMPLAINT_MB,
+  complaintFilesExist, readComplaintFiles, removeComplaintFolder,
+} from "@/lib/complaint-files";
 import { fail, optionalText, readDateParts, readMobile, readTime, text, UUID_RE, MOBILE_ERROR } from "@/lib/validate";
 import {
   BLOOD_GROUPS, COMPLAINT_CATEGORIES, COMPLAINT_STATUSES, CONTACT_CATEGORIES, MAX_FILE_MB, MAX_POST_FILES,
@@ -195,20 +199,50 @@ export async function deleteContact(_: FormState, fd: FormData): Promise<FormSta
 
 /* ------------------------ Complaints & requests ------------------------ */
 
+/** A family gets one-time upload links for photos / videos / PDFs on a problem report */
+export async function prepareComplaintUpload(list: { type: string; size: number }[]):
+  Promise<{ folder: string; slots: { path: string; url: string }[] } | { error: string }> {
+  const { supabase, user } = await requireMember();
+  const { data: house } = await supabase.from("households").select("id").eq("owner_id", user.id).maybeSingle();
+  if (!house) return { error: "Please add your house details first." };
+  if (!Array.isArray(list) || list.length < 1 || list.length > MAX_COMPLAINT_FILES)
+    return { error: `You can add up to ${MAX_COMPLAINT_FILES} files.` };
+  const folder = `${house.id}/${crypto.randomUUID()}`;
+  const storage = createAdminClient().storage.from(COMPLAINT_BUCKET);
+  const slots: { path: string; url: string }[] = [];
+  for (const f of list) {
+    const ext = COMPLAINT_TYPES[String(f?.type)];
+    if (!ext) return { error: "Only photos, videos (MP4/MOV) and PDF files can be added." };
+    if (!(Number(f.size) > 0) || Number(f.size) > MAX_COMPLAINT_MB * 1024 * 1024)
+      return { error: `Each file must be smaller than ${MAX_COMPLAINT_MB} MB. For videos, record 30 seconds or less.` };
+    const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+    const { data, error } = await storage.createSignedUploadUrl(path);
+    if (error || !data) return { error: "Could not get ready to upload. Please try again." };
+    slots.push({ path, url: data.signedUrl });
+  }
+  return { folder, slots };
+}
+
 export async function createComplaint(_: FormState, fd: FormData): Promise<FormState> {
   const { supabase, user, profile } = await requireMember();
   const category = text(fd, "category", 20);
   const title = text(fd, "title", 120);
   const description = String(fd.get("description") ?? "").trim().slice(0, 1000) || null;
-  if (!(COMPLAINT_CATEGORIES as readonly string[]).includes(category)) return fail(fd, "Please choose a type.");
-  if (title.length < 3) return fail(fd, "Please say in a few words what the problem is.");
+  const folder = String(fd.get("folder") ?? "");
   const { data: house } = await supabase.from("households").select("id, house_name").eq("owner_id", user.id).maybeSingle();
   if (!house) return fail(fd, "Please add your house details first.");
-  const { error } = await supabase.from("complaints").insert({ household_id: house.id, category, title, description });
-  if (error) return fail(fd, "Could not send. Please try again.");
+  // Only ever touch files inside THIS family's own folder
+  const okFolder = new RegExp(`^${house.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`).test(folder);
+  const cleanUp = () => { if (okFolder) after(() => removeComplaintFolder(folder)); };
+  if (!(COMPLAINT_CATEGORIES as readonly string[]).includes(category)) { cleanUp(); return fail(fd, "Please choose a type."); }
+  if (title.length < 3) { cleanUp(); return fail(fd, "Please say in a few words what the problem is."); }
+  const files = okFolder ? readComplaintFiles(String(fd.get("files") ?? ""), folder) : [];
+  if (files === null || !(await complaintFilesExist(folder, files))) { cleanUp(); return fail(fd, "Some files didn't upload. Please add them again."); }
+  const { error } = await supabase.from("complaints").insert({ household_id: house.id, category, title, description, files });
+  if (error) { cleanUp(); return fail(fd, "Could not send. Please try again."); }
   after(() => sendPush({ admins: true }, {
     title: `🛠 New request: ${category}`,
-    body: `${title} — ${profile.full_name}, ${house.house_name}`,
+    body: `${title}${files.length ? ` (${files.length} ${files.length === 1 ? "file" : "files"})` : ""} — ${profile.full_name}, ${house.house_name}`,
     url: "/admin/community/complaints",
     tag: "complaint",
   }));

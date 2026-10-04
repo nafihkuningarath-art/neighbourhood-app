@@ -9,7 +9,8 @@ import type { Household, Member } from "@/lib/types";
 import { deleteHousehold } from "@/app/actions/admin";
 import { ConfirmDelete } from "@/components/ActionButton";
 import { HouseholdForm } from "@/components/HouseholdForm";
-import { MemberList } from "@/components/MemberList";
+import { PersonCard } from "@/components/PersonCard";
+import { idLinks, photoLinks } from "@/lib/people-files";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
@@ -26,10 +27,11 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
     .eq("id", id).order("created_at", { referencedTable: "members" }).maybeSingle<Row>();
   if (!h) notFound();
   await supabase.rpc("log_admin_action", { p_action: "view_household", p_record: id });
+  const [photos, ids] = await Promise.all([photoLinks(h.members), idLinks(h.members)]);
 
   return (
     <>
-      <PageHeader title={h.house_name} subtitle={`House No. ${h.house_number}${h.family_code ? ` · Family ID ${h.family_code}` : ""}`} back="/admin/households" />
+      <PageHeader title={h.house_name} subtitle={[h.house_number && `House No. ${h.house_number}`, h.local_area, h.family_code && `Family ID ${h.family_code}`].filter(Boolean).join(" · ")} back="/admin/households" />
       <div className="space-y-5">
         {h.owner && (
           <section className="card flex items-center justify-between gap-3">
@@ -41,7 +43,7 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
               <a href={`tel:+${h.owner.mobile}`} className="btn-secondary btn-sm">
                 <Phone className="size-4" /> {showMobile(h.owner.mobile)}
               </a>
-              <WhatsAppButton mobile={h.owner.mobile} text={`Hello ${h.owner.full_name}, this is the Pazhanjana Care committee.`} />
+              <WhatsAppButton mobile={h.owner.mobile} text={`Hello ${h.owner.full_name}, this is the PJ Care committee.`} />
             </div>
           </section>
         )}
@@ -52,7 +54,17 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
               <UserPlus className="size-4" /> Add
             </Link>
           </div>
-          <MemberList members={h.members} hrefBase={`/admin/households/${h.id}/members`} />
+          {!h.members.length ? <p className="card text-sm text-slate-500">No family members added yet.</p> : (
+            <ul className="stagger space-y-3">
+              {h.members.map((m) => (
+                <li key={m.id} className="card">
+                  <PersonCard m={m} photoUrl={m.photo_path ? photos[m.photo_path] : undefined} idUrl={m.id_path ? ids[m.id_path] : undefined}>
+                    <Link href={`/admin/households/${h.id}/members/${m.id}`} className="mt-2 inline-block font-semibold text-brand-700">Edit →</Link>
+                  </PersonCard>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <section className="card">
           <h2 className="mb-4 text-lg font-semibold">House details</h2>

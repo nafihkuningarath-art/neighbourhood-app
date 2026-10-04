@@ -19,7 +19,7 @@ export type Household = {
   id: string;
   owner_id: string;
   house_name: string;
-  house_number: string;
+  house_number: string | null;
   address: string | null;
   local_area: string | null;
   extra_contact: string | null;
@@ -41,9 +41,36 @@ export type Member = {
   blood_group: BloodGroup | null;
   is_volunteer: boolean;
   volunteer_skills: string | null;
+  person_code: string;
+  photo_path: string | null;
+  id_type: IdType | null;
+  id_last4: string | null;
+  id_path: string | null;
+  work_status: WorkStatus | null;
+  work_country: string | null;
+  work_city: string | null;
   created_at: string;
   updated_at: string;
 };
+
+/** Wards / areas of the neighbourhood (house address dropdown) */
+export const WARDS = [
+  "Pazhanchana", "Mottammal", "Muthra", "Pazhayangadi", "Changan",
+  "Village", "Kumicheel", "Ellath", "Mangode", "8/4 City",
+] as const;
+
+export const ID_TYPES = ["aadhaar", "passport", "licence"] as const;
+export type IdType = (typeof ID_TYPES)[number];
+export const ID_LABEL: Record<IdType, string> = { aadhaar: "Aadhaar (masked)", passport: "Passport", licence: "Driving licence" };
+
+export const WORK_STATUSES = ["not_working", "local", "abroad"] as const;
+export type WorkStatus = (typeof WORK_STATUSES)[number];
+export const WORK_LABEL: Record<WorkStatus, string> = { not_working: "Not working", local: "Working in India", abroad: "Working abroad" };
+
+/** 18 and over: work details (and a driving licence can be used as ID) */
+export const ADULT_AGE = 18;
+/** 5 and over: ID proof (type + last 4 digits + photo) */
+export const ID_AGE = 5;
 
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
@@ -91,6 +118,7 @@ export const STATUS_LABEL: Record<ComplaintStatus, string> = { open: "Open", in_
 export type Complaint = {
   id: string; household_id: string; category: string; title: string; description: string | null;
   status: ComplaintStatus; admin_note: string | null; created_at: string; updated_at: string;
+  files: PostFile[];
 };
 
 /** What every form action returns to the screen */

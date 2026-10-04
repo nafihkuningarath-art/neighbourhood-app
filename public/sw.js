@@ -1,4 +1,4 @@
-// Pazhanjana Care service worker: shows app notifications and opens the right page when tapped.
+// PJ Care service worker: shows app notifications and opens the right page when tapped.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
@@ -9,7 +9,7 @@ self.addEventListener("push", (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : "" };
   }
-  const title = data.title || "Pazhanjana Care";
+  const title = data.title || "PJ Care";
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",

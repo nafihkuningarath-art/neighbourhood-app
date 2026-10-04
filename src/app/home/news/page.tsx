@@ -30,7 +30,7 @@ export default async function News() {
 
   return (
     <>
-      <PageHeader title="News & events" subtitle="From the Pazhanjana Care committee" />
+      <PageHeader title="News & events" subtitle="From the PJ Care committee" />
       <section className="mb-6">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-brand-700" /> Upcoming events</h2>
         {!events?.length ? (

@@ -10,6 +10,7 @@ import {
   type ComplaintStatus, type FormState, type PostFile, type PostKind,
 } from "@/lib/types";
 import { fail } from "@/lib/validate";
+import { putSigned, shrinkPhoto } from "../upload-helpers";
 import { DateParts, TimeSelect } from "../DateParts";
 import { FormMessage } from "../FormMessage";
 import { useFieldValues } from "../useFieldValues";
@@ -37,28 +38,6 @@ const KIND_STYLE: Record<PostKind, { icon: typeof Newspaper; on: string }> = {
 
 type Picked = { key: string; file: File; preview?: string };
 
-/** Makes phone photos smaller (max 1600px, JPEG) so they upload fast and storage lasts */
-async function shrinkPhoto(file: File): Promise<File> {
-  if (!file.type.startsWith("image/")) return file;
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const w = Math.round(bmp.width * scale), h = Math.round(bmp.height * scale);
-    const canvas = document.createElement("canvas");
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return file;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(bmp, 0, 0, w, h);
-    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.82));
-    if (!blob || blob.size >= file.size && ["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
-    return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
-  } catch {
-    return file;
-  }
-}
-
 async function uploadAll(picked: Picked[], onStep: (msg: string) => void): Promise<{ folder: string; files: PostFile[] } | { error: string }> {
   onStep("Getting photos ready…");
   const ready = await Promise.all(picked.map((p) => shrinkPhoto(p.file)));
@@ -71,11 +50,7 @@ async function uploadAll(picked: Picked[], onStep: (msg: string) => void): Promi
   const files: PostFile[] = [];
   for (let i = 0; i < ready.length; i++) {
     onStep(`Uploading ${i + 1} of ${ready.length}…`);
-    const body = new FormData();
-    body.append("cacheControl", "3600");
-    body.append("", ready[i]);
-    const res = await fetch(slots.slots[i].url, { method: "PUT", body, headers: { "x-upsert": "false" } }).catch(() => null);
-    if (!res?.ok) return { error: "Upload failed. Please check your internet and try again." };
+    if (!(await putSigned(slots.slots[i].url, ready[i]))) return { error: "Upload failed. Please check your internet and try again." };
     files.push({ path: slots.slots[i].path, type: ready[i].type, name: ready[i].name });
   }
   return { folder: slots.folder, files };

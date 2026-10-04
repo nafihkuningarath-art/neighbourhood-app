@@ -7,6 +7,8 @@ import { BLOOD_STATUS_LABEL, type BloodRequest, type Complaint, type EmergencyCo
 import { FormMessage } from "@/components/FormMessage";
 import { PageHeader } from "@/components/PageHeader";
 import { StatusPill } from "@/components/community/StatusPill";
+import { FileGallery } from "@/components/FileGallery";
+import { complaintLinks } from "@/lib/complaint-files";
 
 export const metadata: Metadata = { title: "Help" };
 
@@ -23,6 +25,7 @@ export default async function Help({ searchParams }: PageProps<"/home/help">) {
       ? supabase.from("blood_requests").select("*").eq("household_id", house.id).order("created_at", { ascending: false }).limit(10).returns<BloodRequest[]>()
       : Promise.resolve({ data: [] as BloodRequest[] }),
   ]);
+  const links = await complaintLinks(mine ?? []); // only this family's own reports
 
   return (
     <>
@@ -99,6 +102,7 @@ export default async function Help({ searchParams }: PageProps<"/home/help">) {
                   <StatusPill status={c.status} />
                 </div>
                 {c.description && <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{c.description}</p>}
+                <FileGallery files={c.files} links={links} />
                 {c.admin_note && (
                   <p className="mt-2 rounded-lg bg-brand-50 p-2.5 text-sm text-brand-900"><b>Committee:</b> {c.admin_note}</p>
                 )}

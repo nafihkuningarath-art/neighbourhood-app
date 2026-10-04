@@ -1,4 +1,4 @@
-import { countryForNumber } from "./countries";
+import { countryByIso, countryForNumber } from "./countries";
 
 /** 919876543210 -> +91 98765 43210, 971501234567 -> +971 501234567 */
 export function showMobile(m: string | null | undefined) {
@@ -62,4 +62,14 @@ export function greeting() {
 /** Current time in milliseconds (kept here so pages stay simple) */
 export function nowMs() {
   return Date.now();
+}
+
+/** "Working abroad · Sohar, Oman" / "Working in India · Kalpetta" / "Not working" / "" */
+export function showWork(m: { work_status: string | null; work_country: string | null; work_city: string | null; occupation?: string | null }) {
+  if (!m.work_status) return "";
+  const job = m.occupation ? ` (${m.occupation})` : "";
+  if (m.work_status === "not_working") return "Not working";
+  if (m.work_status === "local") return `Working in India${m.work_city ? ` · ${m.work_city}` : ""}${job}`;
+  const c = countryByIso(m.work_country);
+  return `Working abroad · ${m.work_city ?? ""}${c ? `, ${c.name}` : ""}${job}`;
 }

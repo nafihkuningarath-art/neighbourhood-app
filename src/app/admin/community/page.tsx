@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BarChart3, CalendarDays, ChevronRight, Droplet, HeartPulse, Megaphone, Siren, Wrench } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronRight, Droplet, HeartPulse, Megaphone, Plane, Siren, Wrench } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { PageHeader } from "@/components/PageHeader";
 import { NotificationToggle } from "@/components/NotificationToggle";
@@ -27,6 +27,7 @@ export default async function CommunityHub() {
     { href: "/admin/community/events", icon: CalendarDays, title: "Events", note: `${events.count ?? 0} coming up` },
     { href: "/admin/community/contacts", icon: Siren, title: "Emergency contacts", note: `${contacts.count ?? 0} numbers` },
     { href: "/admin/community/directory", icon: Droplet, title: "Blood & volunteers", note: `${volunteers.count ?? 0} volunteers` },
+    { href: "/admin/community/work", icon: Plane, title: "Work & abroad", note: "Who works where — country and city" },
     { href: "/admin/community/reports", icon: BarChart3, title: "Reports", note: "Charts of houses and people" },
   ];
 

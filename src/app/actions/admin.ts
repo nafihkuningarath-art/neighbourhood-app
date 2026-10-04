@@ -6,6 +6,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { removeHouseFiles } from "@/lib/people-files";
 import { sendPush } from "@/lib/push";
 import { alertOwner, isOwner } from "@/lib/owner";
 import { text, UUID_RE, fail } from "@/lib/validate";
@@ -49,7 +50,7 @@ export async function approveUser(_: FormState, fd: FormData): Promise<FormState
   const { error } = await supabase.rpc("approve_user", { target: id });
   if (error) return fail(fd, friendly(error.message));
   after(() => sendPush({ userIds: [id] }, {
-    title: "Welcome to Pazhanjana Care ✅",
+    title: "Welcome to PJ Care ✅",
     body: "Your account is approved. Tap to add your house and family.",
     url: "/home",
     tag: "approved",
@@ -115,8 +116,10 @@ export async function deleteAccount(_: FormState, fd: FormData): Promise<FormSta
 
   const admin = createAdminClient();
   const who = await nameOf(id);
+  const { data: house } = await admin.from("households").select("id").eq("owner_id", id).maybeSingle();
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) return fail(fd, "Could not delete the account. Please try again.");
+  if (house) after(() => removeHouseFiles(house.id)); // their photos and ID photos go too
   await admin.from("audit_logs").insert({ actor_id: user.id, action: "delete_account", table_name: "profiles", record_id: id });
   after(() => alertOwner("🗑 Account deleted", `${who} was deleted by ${profile.full_name}`));
   refresh();
@@ -130,6 +133,7 @@ export async function deleteHousehold(_: FormState, fd: FormData): Promise<FormS
   if (text(fd, "confirm", 20) !== "DELETE") return fail(fd, "Type DELETE in capital letters to confirm.");
   const { data, error } = await supabase.from("households").delete().eq("id", id).select("id").maybeSingle();
   if (error || !data) return fail(fd, "Could not delete this house.");
+  after(() => removeHouseFiles(id));
   refresh();
   redirect("/admin/households");
 }

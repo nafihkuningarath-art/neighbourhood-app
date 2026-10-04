@@ -22,7 +22,7 @@ export function InviteForm({ site }: { site: string }) {
 
   if (made?.code) {
     const message =
-      `Your Pazhanjana Care invite code is ${made.code}\n\n` +
+      `Your PJ Care invite code is ${made.code}\n\n` +
       `It works only once, only for your mobile number, until ${when(made.expires_at)}.\n` +
       `Register here: ${site}/register\n\nPlease don't share this code.`;
     const wa = `https://wa.me/${made.mobile}?text=${encodeURIComponent(message)}`;
@@ -74,7 +74,7 @@ export function InviteForm({ site }: { site: string }) {
 export function SharedCodeShare({ code, until, site }: { code: string; until: string | null; site: string }) {
   const [copied, setCopied] = useState(false);
   const message =
-    `Pazhanjana Care — register your family\n\n` +
+    `PJ Care — register your family\n\n` +
     `1. Open ${site}/register\n` +
     `2. Use your own mobile number\n` +
     `3. Invite code: ${code}\n\n` +

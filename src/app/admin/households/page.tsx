@@ -21,7 +21,7 @@ export default async function Households({ searchParams }: PageProps<"/admin/hou
   const { data } = await supabase
     .from("households")
     .select("*, owner:profiles(full_name, mobile), members(full_name, mobile)")
-    .order("house_number")
+    .order("house_name")
     .returns<Row[]>();
 
   const rows = (data ?? []).filter((h) =>
@@ -42,7 +42,7 @@ export default async function Households({ searchParams }: PageProps<"/admin/hou
             <li key={h.id}>
               <Link href={`/admin/households/${h.id}`} prefetch={false} className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50">
                 <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-brand-100 px-2 text-sm font-bold text-brand-800">
-                  {h.house_number}
+                  {h.house_number ?? "—"}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{h.house_name}

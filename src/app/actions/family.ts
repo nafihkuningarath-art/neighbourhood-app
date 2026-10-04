@@ -3,8 +3,9 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireMember } from "@/lib/auth";
-import { optionalText, readHousehold, readMember, UUID_RE, fail } from "@/lib/validate";
-import type { FormState } from "@/lib/types";
+import { mobileTakenMessage, optionalText, readHousehold, readMember, UUID_RE, fail } from "@/lib/validate";
+import type { FormState, Member } from "@/lib/types";
+import { readPeopleFiles, savePeopleFiles } from "@/lib/people-files";
 
 function uuidOrNull(fd: FormData, key: string) {
   const v = optionalText(fd, key, 40);
@@ -42,7 +43,7 @@ export async function saveHousehold(_: FormState, fd: FormData): Promise<FormSta
 
   if (error) {
     if (error.code === "23505" && error.message.includes("house_number"))
-      return fail(fd, `House number ${parsed.data.house_number} is already registered. Please contact the admin.`);
+      return fail(fd, `House number ${parsed.data.house_number ?? ""} is already registered. Please contact the admin.`);
     if (error.code === "23505") return fail(fd, "This family already has a house registered.");
     return fail(fd, "Could not save. Please try again.");
   }
@@ -52,11 +53,13 @@ export async function saveHousehold(_: FormState, fd: FormData): Promise<FormSta
   redirect(adminCtx ? `/admin/households/${savedId}` : "/home");
 }
 
-/** Add or update a family member */
+/** Add or update a family member (with photo for everyone, ID proof for 18+) */
 export async function saveMember(_: FormState, fd: FormData): Promise<FormState> {
   const { supabase, user, profile } = await requireMember();
   const parsed = readMember(fd);
   if (!parsed.data) return fail(fd, parsed.error!);
+  const files = await readPeopleFiles(fd);
+  if ("error" in files) return fail(fd, files.error);
 
   const adminCtx = isAdminContext(fd, profile.role);
   const memberId = uuidOrNull(fd, "member_id");
@@ -71,16 +74,32 @@ export async function saveMember(_: FormState, fd: FormData): Promise<FormState>
   }
   if (!householdId) return fail(fd, "Please add your house details first.");
 
+  let existing: Member | null = null;
   if (memberId) {
-    const { data, error } = await supabase
-      .from("members").update(parsed.data).eq("id", memberId).eq("household_id", householdId)
-      .select("id").maybeSingle();
-    if (error) return fail(fd, "Could not save. Please try again.");
+    const { data } = await supabase.from("members").select("*").eq("id", memberId).eq("household_id", householdId).maybeSingle<Member>();
     if (!data) return fail(fd, "You are not allowed to change this member.");
-  } else {
-    const { error } = await supabase.from("members").insert({ ...parsed.data, household_id: householdId });
-    if (error) return fail(fd, "Could not save. Please try again.");
+    existing = data;
   }
+  if (!files.photo && !existing?.photo_path) return fail(fd, "Please add a clear photo of this person.");
+  if (parsed.needsId && !files.id && !existing?.id_path) return fail(fd, "Please add a photo of the ID proof (age 5 and above).");
+
+  let saved: Member | null = null;
+  if (existing) {
+    const { data, error } = await supabase
+      .from("members").update(parsed.data).eq("id", existing.id).eq("household_id", householdId)
+      .select("*").maybeSingle<Member>();
+    if (error) return fail(fd, mobileTakenMessage(error) ?? "Could not save. Please try again.");
+    saved = data;
+  } else {
+    const { data, error } = await supabase.from("members").insert({ ...parsed.data, household_id: householdId })
+      .select("*").single<Member>();
+    if (error) return fail(fd, mobileTakenMessage(error) ?? "Could not save. Please try again.");
+    saved = data;
+  }
+  if (!saved) return fail(fd, "You are not allowed to change this member.");
+
+  const up = await savePeopleFiles(saved, files);
+  if ("error" in up) return fail(fd, up.error ?? "Could not save the photo.");
 
   revalidatePath("/home", "layout");
   revalidatePath("/admin", "layout");

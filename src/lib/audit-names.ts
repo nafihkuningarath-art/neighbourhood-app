@@ -20,7 +20,7 @@ export async function auditNames(supabase: SupabaseClient, rows: AuditRow[]) {
   e.data?.forEach((x) => (names[x.id] = x.title));
   c.data?.forEach((x) => (names[x.id] = x.title));
   k.data?.forEach((x) => (names[x.id] = x.name));
-  h.data?.forEach((x) => (names[x.id] = `${x.house_name} (No. ${x.house_number})`));
+  h.data?.forEach((x) => (names[x.id] = x.house_number ? `${x.house_name} (No. ${x.house_number})` : x.house_name));
   m.data?.forEach((x) => (names[x.id] = x.full_name));
   p.data?.forEach((x) => (names[x.id] = x.full_name));
   return names;
