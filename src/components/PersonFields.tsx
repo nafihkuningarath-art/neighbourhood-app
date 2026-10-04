@@ -1,14 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Briefcase, IdCard } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import {
-  ADULT_AGE, BLOOD_GROUPS, GENDERS, ID_AGE, ID_LABEL, ID_TYPES, RELATIONS, WORK_LABEL, WORK_STATUSES,
+  ADULT_AGE, BLOOD_GROUPS, GENDERS, RELATIONS, WORK_LABEL, WORK_STATUSES,
   type Member, type WorkStatus,
 } from "@/lib/types";
 import { CityPicker } from "./CityPicker";
 import { PhotoPicker } from "./PhotoPicker";
 import { splitDob } from "./DateOfBirthInput";
+
+/** Choosing a relation fills in the gender (it can still be changed) */
+const GENDER_OF: Record<string, "Male" | "Female"> = {
+  Husband: "Male", Son: "Male", Father: "Male", Brother: "Male", Grandfather: "Male", Grandson: "Male", "Son-in-law": "Male",
+  Wife: "Female", Daughter: "Female", Mother: "Female", Sister: "Female", Grandmother: "Female", Granddaughter: "Female", "Daughter-in-law": "Female",
+};
+
+/** "Kuningarath" from "Nafih Kuningarath" (for people saved before first/last names existed) */
+export function splitName(full: string | null | undefined) {
+  const parts = (full ?? "").trim().split(/\s+/);
+  return parts.length < 2 ? { first: parts[0] ?? "", last: "" } : { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] };
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -25,40 +37,67 @@ type Props = {
   member?: Member | null;
   relationLabel?: string;
   photoUrl?: string | null;   // saved face photo link
-  idSaved?: boolean;          // an ID photo is already saved
   cities?: string[];          // (not used any more: the city search has its own list)
   extras?: React.ReactNode;   // anything else to show at the end (mobile, volunteer...)
+  showNames?: boolean;        // first + last name fields (registration asks them on the first step instead)
 };
 
+/** First name + last name, exactly as on the passport / registered name */
+export function NameFields({ v, member }: { v: Props["v"]; member?: Member | null }) {
+  const split = splitName(member?.full_name);
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="label" htmlFor="first_name">First name</label>
+          <input id="first_name" name="first_name" required minLength={2} maxLength={60} autoComplete="given-name" autoCapitalize="words"
+            pattern="[^0-9@#$%^&*_=+<>{}\[\]|\\/~`!?;:]+" className="input"
+            defaultValue={v("first_name", member?.first_name ?? split.first)} placeholder="e.g. Nafih" />
+        </div>
+        <div>
+          <label className="label" htmlFor="last_name">Last name</label>
+          <input id="last_name" name="last_name" required minLength={1} maxLength={60} autoComplete="family-name" autoCapitalize="words"
+            pattern="[^0-9@#$%^&*_=+<>{}\[\]|\\/~`!?;:]+" className="input"
+            defaultValue={v("last_name", member?.last_name ?? split.last)} placeholder="e.g. Kuningarath" />
+        </div>
+      </div>
+      <p className="mt-1 text-xs text-slate-500">Exactly as on the passport / registered name. No short names or nicknames.</p>
+    </div>
+  );
+}
+
 /**
- * One person's details: relation, gender, date of birth, blood group, photo (everyone),
- * and for 18+: ID proof (type + last 4 + photo) and work (not working / India / abroad + city).
+ * One person's details: relation, gender, date of birth, blood group, face photo (everyone),
+ * and for 18+: work (not working / India / abroad + city). No ID documents are asked for.
  */
-export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, idSaved, extras }: Props) {
+export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, extras, showNames = true }: Props) {
   const saved = splitDob(member?.date_of_birth);
   const [day, setDay] = useState(v("dob_day", saved.day));
   const [month, setMonth] = useState(v("dob_month", saved.month));
   const [year, setYear] = useState(v("dob_year", saved.year));
   const [work, setWork] = useState<WorkStatus | "">((v("work_status", member?.work_status) as WorkStatus) || "");
+  const [gender, setGender] = useState(v("gender", member?.gender));
+
   const age = ageFromParts(day, month, year);
   const adult = age !== null && age >= ADULT_AGE;
-  const needsId = age !== null && age >= ID_AGE;
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: thisYear - 1900 + 1 }, (_, i) => String(thisYear - i));
 
   return (
     <div className="space-y-4">
+      {showNames && <NameFields v={v} member={member} />}
       <div className="grid grid-cols-2 gap-4">
         <div>
           <label className="label" htmlFor="relation">{relationLabel}</label>
-          <select id="relation" name="relation" required className="input" defaultValue={v("relation", member?.relation)}>
+          <select id="relation" name="relation" required className="input" defaultValue={v("relation", member?.relation)}
+            onChange={(e) => { const g = GENDER_OF[e.target.value]; if (g) setGender(g); }}>
             <option value="" disabled>Choose…</option>
             {RELATIONS.map((r) => <option key={r}>{r}</option>)}
           </select>
         </div>
         <div>
           <label className="label" htmlFor="gender">Gender</label>
-          <select id="gender" name="gender" required className="input" defaultValue={v("gender", member?.gender)}>
+          <select id="gender" name="gender" required className="input" value={gender} onChange={(e) => setGender(e.target.value)}>
             <option value="" disabled>Choose…</option>
             {GENDERS.map((g) => <option key={g}>{g}</option>)}
           </select>
@@ -83,13 +122,14 @@ export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, 
         </div>
         {age !== null && (
           <p className="mt-1 text-xs text-slate-500">
-            {age} years old · {adult ? "photo, ID proof and work place needed" : needsId ? "photo and ID proof needed" : "only a photo is needed"}
+            {age} years old · {adult ? "photo and work place needed" : "only a photo is needed"}
           </p>
         )}
       </fieldset>
 
-      <PhotoPicker name="photo_file" kind="face" label="Photo (face clearly visible)" savedUrl={photoUrl}
-        required hint="A clear, recent photo or selfie. No sunglasses, not blurry." />
+      <PhotoPicker name="photo_file" label="Photo (face inside the oval)" savedUrl={photoUrl}
+        required
+        hint="Take a selfie: fit the face in the oval until it turns green. Gallery photos are checked for a clear face too." />
 
       <div>
         <label className="label" htmlFor="blood_group">Blood group (optional)</label>
@@ -98,30 +138,6 @@ export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, 
           {BLOOD_GROUPS.map((b) => <option key={b}>{b}</option>)}
         </select>
       </div>
-
-      {needsId && (
-        <fieldset className="animate-rise space-y-3 rounded-2xl border border-slate-200 p-4">
-          <legend className="flex items-center gap-2 px-1 font-semibold"><IdCard className="size-5 text-brand-700" /> ID proof</legend>
-          <div className={`grid gap-2 ${adult ? "grid-cols-3" : "grid-cols-2"}`}>
-            {ID_TYPES.filter((t) => adult || t !== "licence").map((t) => (
-              <label key={t} className="cursor-pointer">
-                <input type="radio" name="id_type" value={t} required defaultChecked={v("id_type", member?.id_type) === t} className="peer sr-only" />
-                <span className="flex h-full items-center justify-center rounded-2xl border border-slate-200 bg-surface px-2 py-2.5 text-center text-xs font-semibold text-slate-700 transition peer-checked:border-brand-700 peer-checked:bg-brand-700 peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-600">
-                  {ID_LABEL[t]}
-                </span>
-              </label>
-            ))}
-          </div>
-          <div>
-            <label className="label" htmlFor="id_last4">Last 4 digits of the ID number</label>
-            <input id="id_last4" name="id_last4" required inputMode="text" autoComplete="off" maxLength={4} minLength={4} pattern="[0-9A-Za-z]{4}"
-              className="input w-36 text-center font-mono text-lg tracking-[0.4em] uppercase" placeholder="1234" defaultValue={v("id_last4", member?.id_last4)} />
-            <p className="mt-1 text-xs text-slate-500">Only the last 4. We never keep the full number.</p>
-          </div>
-          <PhotoPicker name="id_file" kind="id" label="Photo of the ID (front side)" saved={idSaved} required
-            hint="For Aadhaar, use the MASKED Aadhaar (only last 4 digits shown) — download it free from myaadhaar.uidai.gov.in. Only committee admins can see this photo." />
-        </fieldset>
-      )}
 
       {adult && (
         <fieldset className="animate-rise space-y-3 rounded-2xl border border-slate-200 p-4">

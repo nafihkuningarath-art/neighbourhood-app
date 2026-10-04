@@ -1,5 +1,5 @@
 import { countryByIso } from "./countries";
-import { ADULT_AGE, ID_AGE, BLOOD_GROUPS, GENDERS, ID_TYPES, RELATIONS, WARDS, WORK_STATUSES, type IdType, type WorkStatus } from "./types";
+import { ADULT_AGE, BLOOD_GROUPS, GENDERS, RELATIONS, WARDS, WORK_STATUSES, type WorkStatus } from "./types";
 
 export const MOBILE_ERROR = "Please enter a correct mobile number for the selected country.";
 
@@ -86,6 +86,8 @@ export function readTime(fd: FormData, key: string): string | null {
 
 export type MemberInput = {
   full_name: string;
+  first_name: string;
+  last_name: string;
   date_of_birth: string | null;
   gender: string | null;
   relation: string;
@@ -95,8 +97,6 @@ export type MemberInput = {
   blood_group: string | null;
   is_volunteer: boolean;
   volunteer_skills: string | null;
-  id_type: IdType | null;
-  id_last4: string | null;
   work_status: WorkStatus | null;
   work_country: string | null;
   work_city: string | null;
@@ -116,12 +116,23 @@ export function cleanCity(v: string) {
 }
 
 /**
- * A person's details. Date of birth is needed to know who is 18+.
- * 18+ also gives ID (type + last 4 digits) and work details.
+ * A person's details. Date of birth is needed to know who is 18+ (18+ also gives work details).
+ * No ID documents are collected (Aadhaar / passport / licence) — only a face photo.
  */
-export function readMember(fd: FormData): { data?: MemberInput; error?: string; adult?: boolean; needsId?: boolean } {
-  const full_name = text(fd, "full_name", 100);
-  if (full_name.length < 2) return { error: "Please enter the full name." };
+/** First / last name as on the passport / registered name: letters, spaces, dots, apostrophes and hyphens only */
+const NAME_RE = /^[\p{L}][\p{L}\p{M} .'’-]*$/u;
+export function readName(fd: FormData): { first_name: string; last_name: string; full_name: string } | { error: string } {
+  const first_name = text(fd, "first_name", 60).replace(/\s*\.\s*/g, ". ").trim();
+  const last_name = text(fd, "last_name", 60).replace(/\s*\.\s*/g, ". ").trim();
+  if (first_name.length < 2 || !NAME_RE.test(first_name)) return { error: "Please write the first name as on the passport / registered name (letters only)." };
+  if (last_name.length < 1 || !NAME_RE.test(last_name)) return { error: "Please write the last name as on the passport / registered name (letters only)." };
+  return { first_name, last_name, full_name: `${first_name} ${last_name}`.slice(0, 100) };
+}
+
+export function readMember(fd: FormData): { data?: MemberInput; error?: string; adult?: boolean } {
+  const name = readName(fd);
+  if ("error" in name) return { error: name.error };
+  const { full_name, first_name, last_name } = name;
 
   const relation = text(fd, "relation", 40);
   if (!(RELATIONS as readonly string[]).includes(relation)) return { error: "Please choose a relation." };
@@ -133,7 +144,6 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string; 
   if (!date_of_birth) return { error: "Please choose the date of birth: day, month and year." };
   const age = ageOn(date_of_birth);
   const adult = age >= ADULT_AGE;
-  const needsId = age >= ID_AGE;
 
   const mobile = readMobile(fd, "mobile");
   if (mobile === false) return { error: MOBILE_ERROR };
@@ -142,17 +152,6 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string; 
   if (blood_group && !(BLOOD_GROUPS as readonly string[]).includes(blood_group))
     return { error: "Please choose a blood group from the list." };
   const is_volunteer = fd.get("is_volunteer") === "on";
-
-  // ID proof (5+): type + last 4 digits only (never the full number). Driving licence only 18+.
-  let id_type: IdType | null = null, id_last4: string | null = null;
-  if (needsId) {
-    const t = optionalText(fd, "id_type", 10);
-    const l4 = text(fd, "id_last4", 10).replace(/\s/g, "").toUpperCase();
-    if (!t || !(ID_TYPES as readonly string[]).includes(t)) return { error: "Please choose the ID proof: Aadhaar, Passport or Driving licence." };
-    if (t === "licence" && !adult) return { error: "A driving licence is only for 18 and above. Please use Aadhaar or Passport." };
-    if (!/^[0-9A-Z]{4}$/.test(l4)) return { error: "Please type only the LAST 4 digits/letters of the ID number." };
-    id_type = t as IdType; id_last4 = l4;
-  }
 
   // Work (18+)
   let work_status: WorkStatus | null = null, work_country: string | null = null, work_city: string | null = null;
@@ -175,19 +174,20 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string; 
 
   return {
     adult,
-    needsId,
     data: {
       blood_group,
       is_volunteer,
       volunteer_skills: is_volunteer ? optionalText(fd, "volunteer_skills", 120) : null,
       full_name,
+      first_name,
+      last_name,
       relation,
       gender,
       date_of_birth,
       mobile,
       occupation: optionalText(fd, "occupation", 80),
       notes: optionalText(fd, "notes", 300),
-      id_type, id_last4, work_status, work_country, work_city,
+      work_status, work_country, work_city,
     },
   };
 }

@@ -8,7 +8,7 @@ import { homeFor, requireAccount } from "@/lib/auth";
 import { readRegistrationDetails, saveRegistrationDetails } from "@/lib/registration";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
-import { checkPassword, mobileToLoginEmail, readMobile, MOBILE_ERROR, text, fail } from "@/lib/validate";
+import { checkPassword, mobileToLoginEmail, readMobile, readName, MOBILE_ERROR, text, fail } from "@/lib/validate";
 import type { FormState, Profile } from "@/lib/types";
 
 function friendlyAuthError(e: { code?: string; message: string; status?: number }) {
@@ -35,13 +35,14 @@ function failAt(fd: FormData, error: string, step: number): FormState {
  * account is made. Then it waits for admin approval.
  */
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
-  const full_name = text(fd, "full_name", 100);
+  const name = readName(fd);
   const mobile = readMobile(fd, "mobile");
   const password = String(fd.get("password") ?? "");
   const confirm = String(fd.get("confirm") ?? "");
   const invite_code = text(fd, "invite_code", 50).replace(/\s/g, "").toUpperCase();
 
-  if (full_name.length < 2) return failAt(fd, "Please enter your full name.", 0);
+  if ("error" in name) return failAt(fd, name.error, 0);
+  const full_name = name.full_name;
   if (!mobile) return failAt(fd, MOBILE_ERROR, 0);
   const askEmail = emailForAll();
   const email = askEmail ? readEmail(fd.get("email")) : null;
@@ -51,7 +52,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if (password !== confirm) return failAt(fd, "The two passwords don't match.", 0);
   if (!invite_code) return failAt(fd, "Please enter your invite code.", 0);
 
-  const details = await readRegistrationDetails(fd, full_name);
+  const details = await readRegistrationDetails(fd);
   if ("error" in details) return failAt(fd, details.error, details.step);
   if (fd.get("consent") !== "on") return failAt(fd, "Please tick the consent box to continue.", 3);
 
@@ -83,10 +84,12 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 export async function completeRegistration(_: FormState, fd: FormData): Promise<FormState> {
   const { user, profile } = await requireAccount();
   if (profile.status !== "pending") redirect(homeFor(profile));
-  const details = await readRegistrationDetails(fd, profile.full_name);
+  const details = await readRegistrationDetails(fd);
   if ("error" in details) return failAt(fd, details.error, details.step);
   const saved = await saveRegistrationDetails(user.id, profile.mobile, details.data);
   if ("error" in saved) return failAt(fd, saved.error, 2);
+  // the name typed here (as on the ID) also becomes the account name
+  await createAdminClient().from("profiles").update({ full_name: details.data.self.full_name }).eq("id", user.id);
   revalidatePath("/pending");
   redirect("/pending");
 }
@@ -141,13 +144,19 @@ export async function changePassword(_: FormState, fd: FormData): Promise<FormSt
 }
 
 export async function updateMyName(_: FormState, fd: FormData): Promise<FormState> {
-  const full_name = text(fd, "full_name", 100);
-  if (full_name.length < 2) return fail(fd, "Please enter your full name.");
+  const name = readName(fd);
+  if ("error" in name) return fail(fd, name.error);
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { error } = await supabase.from("profiles").update({ full_name }).eq("id", user.id);
+  const { data: me } = await supabase.from("profiles").select("mobile").eq("id", user.id).maybeSingle();
+  const { error } = await supabase.from("profiles").update({ full_name: name.full_name }).eq("id", user.id);
   if (error) return fail(fd, "Could not save. Please try again.");
+  // keep my own family record the same
+  const { data: house } = await supabase.from("households").select("id").eq("owner_id", user.id).maybeSingle();
+  if (house && me?.mobile)
+    await supabase.from("members").update({ full_name: name.full_name, first_name: name.first_name, last_name: name.last_name })
+      .eq("household_id", house.id).eq("mobile", me.mobile);
   revalidatePath("/home", "layout");
   return { ok: "Name updated." };
 }

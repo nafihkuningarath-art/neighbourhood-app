@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Ready-made face check library (not our code)
+    "public/vendor/**",
   ]),
 ]);
 

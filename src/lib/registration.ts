@@ -10,11 +10,10 @@ export type RegistrationDetails = { house: HouseholdInput; self: MemberInput; fi
  * Checks the "About you" + "Your house" parts of registration.
  * Returns which step to send them back to if something is missing.
  */
-export async function readRegistrationDetails(fd: FormData, fullName: string):
+export async function readRegistrationDetails(fd: FormData):
   Promise<{ data: RegistrationDetails } | { error: string; step: number }> {
   const forMember = new FormData();
   for (const [k, v] of fd.entries()) forMember.append(k, v);
-  forMember.set("full_name", fullName);
   forMember.delete("mobile"); // their own number comes from the account
   forMember.delete("mobile_country");
 
@@ -23,7 +22,6 @@ export async function readRegistrationDetails(fd: FormData, fullName: string):
   const files = await readPeopleFiles(fd);
   if ("error" in files) return { error: files.error, step: 1 };
   if (!files.photo) return { error: "Please add a clear photo or selfie of yourself.", step: 1 };
-  if (self.needsId && !files.id) return { error: "Please add a photo of your ID proof.", step: 1 };
 
   const house = readHousehold(fd);
   if (!house.data) return { error: house.error!, step: 2 };

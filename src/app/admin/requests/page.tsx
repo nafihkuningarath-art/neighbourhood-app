@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Check, House, KeyRound, Phone, X } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { showDateTime, showMobile } from "@/lib/format";
-import { idLinks, photoLinks } from "@/lib/people-files";
+import { photoLinks } from "@/lib/people-files";
 import type { Household, Member, Profile } from "@/lib/types";
 import { approveUser, rejectUser } from "@/app/actions/admin";
 import { ActionButton } from "@/components/ActionButton";
@@ -25,7 +25,7 @@ export default async function Requests() {
     : { data: [] as House[] };
   const houseOf = new Map((houses ?? []).map((h) => [h.owner_id, h]));
   const people = (houses ?? []).flatMap((h) => h.members);
-  const [photos, idPhotos] = await Promise.all([photoLinks(people), idLinks(people)]);
+  const photos = await photoLinks(people);
 
   return (
     <>
@@ -42,8 +42,7 @@ export default async function Requests() {
             return (
               <li key={p.id} className="card">
                 {self ? (
-                  <PersonCard m={self} photoUrl={self.photo_path ? photos[self.photo_path] : undefined}
-                    idUrl={self.id_path ? idPhotos[self.id_path] : undefined} />
+                  <PersonCard m={self} photoUrl={self.photo_path ? photos[self.photo_path] : undefined} />
                 ) : (
                   <>
                     <p className="text-lg font-semibold">{p.full_name}</p>

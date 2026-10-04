@@ -42,10 +42,9 @@ export type Member = {
   is_volunteer: boolean;
   volunteer_skills: string | null;
   person_code: string;
+  first_name: string | null;
+  last_name: string | null;
   photo_path: string | null;
-  id_type: IdType | null;
-  id_last4: string | null;
-  id_path: string | null;
   work_status: WorkStatus | null;
   work_country: string | null;
   work_city: string | null;
@@ -59,18 +58,12 @@ export const WARDS = [
   "Village", "Kumicheel", "Ellath", "Mangode", "8/4 City",
 ] as const;
 
-export const ID_TYPES = ["aadhaar", "passport", "licence"] as const;
-export type IdType = (typeof ID_TYPES)[number];
-export const ID_LABEL: Record<IdType, string> = { aadhaar: "Aadhaar (masked)", passport: "Passport", licence: "Driving licence" };
-
 export const WORK_STATUSES = ["not_working", "local", "abroad"] as const;
 export type WorkStatus = (typeof WORK_STATUSES)[number];
 export const WORK_LABEL: Record<WorkStatus, string> = { not_working: "Not working", local: "Working in India", abroad: "Working abroad" };
 
-/** 18 and over: work details (and a driving licence can be used as ID) */
+/** 18 and over: work details */
 export const ADULT_AGE = 18;
-/** 5 and over: ID proof (type + last 4 digits + photo) */
-export const ID_AGE = 5;
 
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];

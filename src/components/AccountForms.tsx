@@ -3,14 +3,17 @@
 import { useActionState } from "react";
 import { changePassword, updateMyName } from "@/app/actions/auth";
 import { FormMessage } from "./FormMessage";
+import { NameFields, splitName } from "./PersonFields";
 import { PasswordInput } from "./PasswordInput";
 
-export function NameForm({ name }: { name: string }) {
+export function NameForm({ name, first, last }: { name: string; first?: string | null; last?: string | null }) {
   const [state, action, pending] = useActionState(updateMyName, undefined);
+  const split = splitName(name);
+  const v = (n: string, f?: string | null) => state?.values?.[n] ?? f ?? "";
   return (
     <form action={action} className="space-y-3">
-      <label className="label" htmlFor="full_name">Your name</label>
-      <input id="full_name" name="full_name" defaultValue={name} required minLength={2} maxLength={100} className="input" />
+      <p className="font-semibold">Your name</p>
+      <NameFields v={(n) => v(n, n === "first_name" ? first ?? split.first : last ?? split.last)} />
       <FormMessage state={state} />
       <button disabled={pending} className="btn-secondary">{pending ? "Saving…" : "Save name"}</button>
     </form>

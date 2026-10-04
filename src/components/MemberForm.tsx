@@ -27,12 +27,7 @@ export function MemberForm({ member, householdId, context, photoUrl, cities }: P
       {householdId && <input type="hidden" name="household_id" value={householdId} />}
       {context && <input type="hidden" name="context" value={context} />}
       {member && <p className="badge bg-brand-50 font-mono text-brand-800">{member.person_code}</p>}
-      <div>
-        <label className="label" htmlFor="full_name">Full name</label>
-        <input id="full_name" name="full_name" required minLength={2} maxLength={100} className="input"
-          defaultValue={v("full_name", member?.full_name)} />
-      </div>
-      <PersonFields v={v} member={member} photoUrl={photoUrl} idSaved={!!member?.id_path} cities={cities}
+      <PersonFields v={v} member={member} photoUrl={photoUrl} cities={cities}
         extras={
           <>
             <PhoneInput id="mobile" name="mobile" label="Mobile (optional)"

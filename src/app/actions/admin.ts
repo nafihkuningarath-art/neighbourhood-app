@@ -119,7 +119,7 @@ export async function deleteAccount(_: FormState, fd: FormData): Promise<FormSta
   const { data: house } = await admin.from("households").select("id").eq("owner_id", id).maybeSingle();
   const { error } = await admin.auth.admin.deleteUser(id);
   if (error) return fail(fd, "Could not delete the account. Please try again.");
-  if (house) after(() => removeHouseFiles(house.id)); // their photos and ID photos go too
+  if (house) after(() => removeHouseFiles(house.id)); // their photos go too
   await admin.from("audit_logs").insert({ actor_id: user.id, action: "delete_account", table_name: "profiles", record_id: id });
   after(() => alertOwner("🗑 Account deleted", `${who} was deleted by ${profile.full_name}`));
   refresh();

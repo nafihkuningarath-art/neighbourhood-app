@@ -4,7 +4,7 @@ import Link from "next/link";
 import { startTransition, useActionState, useRef, useState } from "react";
 import { completeRegistration, login, register } from "@/app/actions/auth";
 import { HouseFields } from "./HouseholdForm";
-import { PersonFields } from "./PersonFields";
+import { NameFields, PersonFields } from "./PersonFields";
 import { FormMessage } from "./FormMessage";
 import { PasswordInput } from "./PasswordInput";
 import { PhoneInput } from "./PhoneInput";
@@ -107,11 +107,7 @@ export function RegisterForm({ askEmail = false, mode = "register", cities = [] 
 
       {mode === "register" && (
         <div data-step="0" hidden={step !== 0} className="animate-rise space-y-4">
-          <div>
-            <label className="label" htmlFor="full_name">Your full name</label>
-            <input id="full_name" name="full_name" autoComplete="name" required minLength={2} maxLength={100}
-              className="input" placeholder="e.g. Ahmed Kunhi Muhammed" />
-          </div>
+          <NameFields v={v} />
           <PhoneInput id="mobile" name="mobile" label="Mobile number" autoComplete="username" required
             hint="You will log in with this number. Each number can be registered only once." />
           {askEmail && (
@@ -142,7 +138,8 @@ export function RegisterForm({ askEmail = false, mode = "register", cities = [] 
 
       <div data-step="1" hidden={step !== 1} className="animate-rise">
         <p className="mb-4 text-sm text-slate-600">Your own details. You can add your family members after approval.</p>
-        <PersonFields v={(n, f) => (n === "relation" ? "Head of family" : v(n, f))} relationLabel="You are the… (in your family)" cities={cities} />
+        <PersonFields v={(n, f) => (n === "relation" ? "Head of family" : v(n, f))} relationLabel="You are the… (in your family)" cities={cities}
+          showNames={mode === "complete"} />
       </div>
 
       <div data-step="2" hidden={step !== 2} className="animate-rise">
@@ -162,7 +159,7 @@ export function RegisterForm({ askEmail = false, mode = "register", cities = [] 
         <label className="flex items-start gap-3 rounded-2xl bg-surface p-3.5 text-sm text-slate-700 ring-1 ring-slate-200">
           <input type="checkbox" name="consent" required className="mt-0.5 size-5 shrink-0 accent-brand-700" />
           <span>
-            I agree to share my family&apos;s details, photos and ID proof with the neighbourhood committee. Only approved
+            I agree to share my family&apos;s details and photos with the neighbourhood committee. Only approved
             committee admins and the app&apos;s technical administrator (for security) can see them. I can ask for my data
             to be deleted at any time.
           </span>

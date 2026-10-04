@@ -11,7 +11,7 @@ export function MemberList({ members, hrefBase, photos = {} }: { members: Member
         const age = ageFrom(m.date_of_birth);
         const bits = [m.relation, m.gender, age !== null ? `${age} yrs` : null].filter(Boolean).join(" · ");
         const url = m.photo_path ? photos[m.photo_path] : undefined;
-        const missing = [!m.photo_path && "Photo", age !== null && age >= 5 && !m.id_path && "ID", age === null && "Birth date"]
+        const missing = [!m.photo_path && "Photo", age === null && "Birth date"]
           .filter(Boolean) as string[];
         return (
           <li key={m.id}>

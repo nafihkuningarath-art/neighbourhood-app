@@ -53,7 +53,7 @@ export async function saveHousehold(_: FormState, fd: FormData): Promise<FormSta
   redirect(adminCtx ? `/admin/households/${savedId}` : "/home");
 }
 
-/** Add or update a family member (with photo for everyone, ID proof for 18+) */
+/** Add or update a family member (a face photo for everyone, work details for 18+) */
 export async function saveMember(_: FormState, fd: FormData): Promise<FormState> {
   const { supabase, user, profile } = await requireMember();
   const parsed = readMember(fd);
@@ -81,7 +81,6 @@ export async function saveMember(_: FormState, fd: FormData): Promise<FormState>
     existing = data;
   }
   if (!files.photo && !existing?.photo_path) return fail(fd, "Please add a clear photo of this person.");
-  if (parsed.needsId && !files.id && !existing?.id_path) return fail(fd, "Please add a photo of the ID proof (age 5 and above).");
 
   let saved: Member | null = null;
   if (existing) {

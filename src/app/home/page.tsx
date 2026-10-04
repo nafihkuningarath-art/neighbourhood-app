@@ -20,7 +20,7 @@ export default async function ResidentHome() {
   ]);
 
   const members = house?.members ?? [];
-  const needDetails = members.filter((m) => { const x = missingFor(m); return x.photo || x.id || x.dob; }).length;
+  const needDetails = members.filter((m) => { const x = missingFor(m); return x.photo || x.dob; }).length;
 
   return (
     <div className="page-enter space-y-5">
@@ -54,8 +54,8 @@ export default async function ResidentHome() {
         <Link href="/home/members" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700"><Camera className="size-5" /></span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Add photos & ID proof</p>
-            <p className="text-sm text-slate-600">{needDetails} {needDetails === 1 ? "person needs" : "people need"} a clear photo, ID (18+) or date of birth.</p>
+            <p className="font-semibold">Add photos</p>
+            <p className="text-sm text-slate-600">{needDetails} {needDetails === 1 ? "person needs" : "people need"} a clear photo or date of birth.</p>
           </div>
           <ChevronRight className="size-5 shrink-0 text-slate-400" />
         </Link>

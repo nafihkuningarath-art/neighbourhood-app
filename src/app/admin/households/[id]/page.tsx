@@ -10,7 +10,7 @@ import { deleteHousehold } from "@/app/actions/admin";
 import { ConfirmDelete } from "@/components/ActionButton";
 import { HouseholdForm } from "@/components/HouseholdForm";
 import { PersonCard } from "@/components/PersonCard";
-import { idLinks, photoLinks } from "@/lib/people-files";
+import { photoLinks } from "@/lib/people-files";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 
@@ -27,7 +27,7 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
     .eq("id", id).order("created_at", { referencedTable: "members" }).maybeSingle<Row>();
   if (!h) notFound();
   await supabase.rpc("log_admin_action", { p_action: "view_household", p_record: id });
-  const [photos, ids] = await Promise.all([photoLinks(h.members), idLinks(h.members)]);
+  const photos = await photoLinks(h.members);
 
   return (
     <>
@@ -58,7 +58,7 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
             <ul className="stagger space-y-3">
               {h.members.map((m) => (
                 <li key={m.id} className="card">
-                  <PersonCard m={m} photoUrl={m.photo_path ? photos[m.photo_path] : undefined} idUrl={m.id_path ? ids[m.id_path] : undefined}>
+                  <PersonCard m={m} photoUrl={m.photo_path ? photos[m.photo_path] : undefined}>
                     <Link href={`/admin/households/${h.id}/members/${m.id}`} className="mt-2 inline-block font-semibold text-brand-700">Edit →</Link>
                   </PersonCard>
                 </li>
