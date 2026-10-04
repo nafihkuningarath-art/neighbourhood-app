@@ -10,6 +10,7 @@ import { StatusPill } from "@/components/community/StatusPill";
 import { ComplaintAdminForm } from "@/components/community/AdminForms";
 import { FileGallery } from "@/components/FileGallery";
 import { complaintLinks } from "@/lib/complaint-files";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Requests & complaints" };
 
@@ -73,7 +74,7 @@ export default async function Complaints({ searchParams }: PageProps<"/admin/com
                   <div className="mt-2 flex flex-wrap gap-2">
                     <a href={`tel:+${owner.mobile}`} className="btn-secondary btn-sm"><Phone className="size-4" /> Call</a>
                     <WhatsAppButton mobile={owner.mobile}
-                      text={`Hello ${owner.full_name}, this is PJ Care committee about your request "${c.title}".`} />
+                      text={`Hello ${owner.full_name}, this is the ${APP_NAME} committee about your request "${c.title}".`} />
                   </div>
                 )}
                 <ComplaintAdminForm id={c.id} status={c.status} note={c.admin_note} />

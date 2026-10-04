@@ -51,13 +51,13 @@ export function NameFields({ v, member }: { v: Props["v"]; member?: Member | nul
         <div>
           <label className="label" htmlFor="first_name">First name</label>
           <input id="first_name" name="first_name" required minLength={2} maxLength={60} autoComplete="given-name" autoCapitalize="words"
-            pattern="[^0-9@#$%^&*_=+<>{}\[\]|\\/~`!?;:]+" className="input"
+            pattern="[\p{L}\p{M} .'’\-]+" title="Letters only, as on the passport / registered name" className="input"
             defaultValue={v("first_name", member?.first_name ?? split.first)} placeholder="e.g. Nafih" />
         </div>
         <div>
           <label className="label" htmlFor="last_name">Last name</label>
           <input id="last_name" name="last_name" required minLength={1} maxLength={60} autoComplete="family-name" autoCapitalize="words"
-            pattern="[^0-9@#$%^&*_=+<>{}\[\]|\\/~`!?;:]+" className="input"
+            pattern="[\p{L}\p{M} .'’\-]+" title="Letters only, as on the passport / registered name" className="input"
             defaultValue={v("last_name", member?.last_name ?? split.last)} placeholder="e.g. Kuningarath" />
         </div>
       </div>

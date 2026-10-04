@@ -6,6 +6,7 @@ import { ageFrom, showMobile } from "@/lib/format";
 import { BLOOD_GROUPS } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Blood & volunteers" };
 
@@ -75,7 +76,7 @@ export default async function Directory({ searchParams }: PageProps<"/admin/comm
                 {phone && (
                   <div className="mt-2 flex gap-2">
                     <a href={`tel:+${phone}`} className="btn-secondary btn-sm"><Phone className="size-4" /> Call</a>
-                    <WhatsAppButton mobile={phone} text={`Hello ${m.full_name}, this is PJ Care committee.`} />
+                    <WhatsAppButton mobile={phone} text={`Hello ${m.full_name}, this is the ${APP_NAME} committee.`} />
                   </div>
                 )}
               </li>

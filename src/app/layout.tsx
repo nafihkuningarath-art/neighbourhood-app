@@ -13,7 +13,7 @@ const jakarta = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: APP_NAME, template: `%s · ${APP_SHORT_NAME}` },
+  title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Private household and member register for our community.",
   applicationName: APP_SHORT_NAME,
   appleWebApp: { capable: true, title: APP_SHORT_NAME, statusBarStyle: "default" },

@@ -11,6 +11,7 @@ import { sendPush } from "@/lib/push";
 import { alertOwner, isOwner } from "@/lib/owner";
 import { text, UUID_RE, fail } from "@/lib/validate";
 import type { FormState } from "@/lib/types";
+import { APP_NAME } from "@/lib/config";
 
 function target(fd: FormData) {
   const t = String(fd.get("user_id") ?? "");
@@ -50,7 +51,7 @@ export async function approveUser(_: FormState, fd: FormData): Promise<FormState
   const { error } = await supabase.rpc("approve_user", { target: id });
   if (error) return fail(fd, friendly(error.message));
   after(() => sendPush({ userIds: [id] }, {
-    title: "Welcome to PJ Care ✅",
+    title: `Welcome to ${APP_NAME} ✅`,
     body: "Your account is approved. Tap to add your house and family.",
     url: "/home",
     tag: "approved",

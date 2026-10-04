@@ -60,9 +60,10 @@ export default async function FamilyId() {
       {/* ---------- Family card ---------- */}
       <article className="overflow-hidden rounded-3xl border border-brand-200 bg-surface shadow-sm">
         <CardTop code={house.family_code ?? "—"} label="FAMILY ID" />
-        <div className="flex gap-3 p-4">
-          <Photo url={head?.photo_path ? photos[head.photo_path] : undefined} name={head?.full_name ?? ""}
-            className="h-32 w-24 shrink-0 rounded-2xl ring-1 ring-slate-200" />
+        <div className="flex gap-4 p-4">
+          {/* the family's QR (each person's photo is on their own card below) */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={houseQr} alt="Family QR code" className="size-28 shrink-0 rounded-2xl border border-slate-200 bg-white p-1 sm:size-32" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="text-lg leading-tight font-bold">{house.house_name}</p>
             {place && <p className="text-slate-600">{place}</p>}
@@ -70,8 +71,6 @@ export default async function FamilyId() {
             <p><span className="text-slate-500">Contact:</span> <span className="whitespace-nowrap">{showMobile(profile.mobile)}</span></p>
             <p><span className="text-slate-500">Members:</span> {house.members.length}</p>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={houseQr} alt="Family QR code" className="size-16 shrink-0 self-start rounded-lg border border-slate-200" />
         </div>
       </article>
 
@@ -92,13 +91,9 @@ export default async function FamilyId() {
           return (
             <article key={m.id} className="overflow-hidden rounded-3xl border border-slate-200 bg-surface shadow-sm">
               <CardTop code={m.person_code} label="MEMBER ID" />
-              <div className="flex gap-4 p-4">
-                <div className="flex shrink-0 flex-col items-center gap-2">
-                  <Photo url={m.photo_path ? photos[m.photo_path] : undefined} name={m.full_name}
-                    className="h-36 w-28 rounded-2xl ring-1 ring-slate-200" />
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={memberQrs[i]} alt="QR code" className="size-16 rounded-md border border-slate-200" />
-                </div>
+              <div className="flex gap-3 p-4 sm:gap-4">
+                <Photo url={m.photo_path ? photos[m.photo_path] : undefined} name={m.full_name}
+                  className="h-36 w-28 shrink-0 rounded-2xl ring-1 ring-slate-200" />
                 <dl className="min-w-0 flex-1 space-y-1 text-xs">
                   {rows.map(([k, val]) => (
                     <div key={k} className="border-b border-dashed border-slate-200 pb-1 last:border-0">
@@ -107,6 +102,8 @@ export default async function FamilyId() {
                     </div>
                   ))}
                 </dl>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={memberQrs[i]} alt="QR code" className="size-14 shrink-0 self-start rounded-md border border-slate-200 bg-white sm:size-16" />
               </div>
             </article>
           );

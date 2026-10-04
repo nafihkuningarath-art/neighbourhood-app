@@ -10,6 +10,7 @@ import { approveUser, deleteAccount, rejectUser, resetPassword, setActive } from
 import { ActionButton, ConfirmDelete } from "@/components/ActionButton";
 import { PageHeader, StatusBadge } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Person" };
 
@@ -37,7 +38,7 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
           <a href={`tel:+${p.mobile}`} className="flex items-center gap-1.5 font-medium text-brand-700">
             <Phone className="size-4" /> {showMobile(p.mobile)}
           </a>
-          <WhatsAppButton mobile={p.mobile} text={`Hello ${p.full_name}, this is the PJ Care committee.`} />
+          <WhatsAppButton mobile={p.mobile} text={`Hello ${p.full_name}, this is the ${APP_NAME} committee.`} />
           <p className="text-slate-500">Registered: {showDateTime(p.created_at)}</p>
           {p.approved_at && <p className="text-slate-500">Approved: {showDateTime(p.approved_at)}</p>}
           <p className="text-slate-500">Consent given: {p.consent_given ? "Yes" : "No"}</p>

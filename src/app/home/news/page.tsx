@@ -7,6 +7,7 @@ import { hoursAgo, showEventTime } from "@/lib/format";
 import type { Announcement, EventItem } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 import { RsvpForm } from "@/components/community/RsvpForm";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "News & events" };
 
@@ -30,7 +31,7 @@ export default async function News() {
 
   return (
     <>
-      <PageHeader title="News & events" subtitle="From the PJ Care committee" />
+      <PageHeader title="News & events" subtitle={`From the ${APP_NAME} committee`} />
       <section className="mb-6">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold"><CalendarDays className="size-5 text-brand-700" /> Upcoming events</h2>
         {!events?.length ? (

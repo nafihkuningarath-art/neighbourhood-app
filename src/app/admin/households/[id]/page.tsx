@@ -13,6 +13,7 @@ import { PersonCard } from "@/components/PersonCard";
 import { photoLinks } from "@/lib/people-files";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "House details" };
 
@@ -43,7 +44,7 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
               <a href={`tel:+${h.owner.mobile}`} className="btn-secondary btn-sm">
                 <Phone className="size-4" /> {showMobile(h.owner.mobile)}
               </a>
-              <WhatsAppButton mobile={h.owner.mobile} text={`Hello ${h.owner.full_name}, this is the PJ Care committee.`} />
+              <WhatsAppButton mobile={h.owner.mobile} text={`Hello ${h.owner.full_name}, this is the ${APP_NAME} committee.`} />
             </div>
           </section>
         )}

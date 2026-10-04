@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/server";
 import { homeFor, requireAccount } from "@/lib/auth";
 import { readRegistrationDetails, saveRegistrationDetails } from "@/lib/registration";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
+import { addRecoveryEmail, emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
+import { APP_NAME } from "@/lib/config";
 import { checkPassword, mobileToLoginEmail, readMobile, readName, MOBILE_ERROR, text, fail } from "@/lib/validate";
 import type { FormState, Profile } from "@/lib/types";
 
@@ -31,8 +32,8 @@ function failAt(fd: FormData, error: string, step: number): FormState {
 }
 
 /**
- * Registration: account + your details (photo, ID, work) + your house, all checked BEFORE the
- * account is made. Then it waits for admin approval.
+ * Registration: account (with recovery email) + your details (photo, work) + your house, all checked
+ * BEFORE the account is made. Then it waits for admin approval.
  */
 export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const name = readName(fd);
@@ -44,9 +45,8 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if ("error" in name) return failAt(fd, name.error, 0);
   const full_name = name.full_name;
   if (!mobile) return failAt(fd, MOBILE_ERROR, 0);
-  const askEmail = emailForAll();
-  const email = askEmail ? readEmail(fd.get("email")) : null;
-  if (askEmail && !email) return failAt(fd, "Please enter a correct email address (for password reset).", 0);
+  const email = readEmail(fd.get("email"));
+  if (!email) return failAt(fd, "Please enter your correct Gmail / email address (it is used to reset your password).", 0);
   const pwError = checkPassword(password);
   if (pwError) return failAt(fd, pwError, 0);
   if (password !== confirm) return failAt(fd, "The two passwords don't match.", 0);
@@ -58,7 +58,7 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
   // A number already added in a family can't register again
   const { count } = await createAdminClient().from("members").select("id", { count: "exact", head: true }).eq("mobile", mobile);
-  if (count) return failAt(fd, "This mobile number is already added in a family on PJ Care. Each number can be used only once.", 0);
+  if (count) return failAt(fd, `This mobile number is already added in a family on ${APP_NAME}. Each number can be used only once.`, 0);
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
@@ -71,8 +71,10 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
   const saved = await saveRegistrationDetails(data.user.id, mobile, details.data);
 
-  // Send the 6-digit code to confirm their recovery email (they type it on the next screen)
-  if (email) {
+  // Save the recovery email now. Once email codes reach everyone (our own domain), a 6-digit code is
+  // also sent so they can confirm it on the next screen (only confirmed emails get reset codes).
+  await addRecoveryEmail(data.user.id, email, false);
+  if (emailForAll()) {
     const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: data.user.id, p_purpose: "verify", p_email: email });
     if (typeof code === "string" && /^\d{6}$/.test(code) && (await sendCodeEmail(email, code, "verify")))
       (await cookies()).set(VERIFY_COOKIE, email, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 15 * 60, path: "/" });

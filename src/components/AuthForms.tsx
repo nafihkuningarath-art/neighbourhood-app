@@ -42,8 +42,8 @@ const STEPS = ["Account", "About you", "Your house", "Send"];
  * form is sent only at the end (so nothing is saved until the person has filled it all in).
  * mode "complete": for someone already registered whose details didn't save (no account step).
  */
-export function RegisterForm({ askEmail = false, mode = "register", cities = [] }: {
-  askEmail?: boolean; mode?: "register" | "complete"; cities?: string[];
+export function RegisterForm({ mode = "register", cities = [] }: {
+  mode?: "register" | "complete"; cities?: string[];
 }) {
   const [state, formAction, pending] = useActionState(mode === "register" ? register : completeRegistration, undefined);
   const first = mode === "register" ? 0 : 1;
@@ -110,14 +110,15 @@ export function RegisterForm({ askEmail = false, mode = "register", cities = [] 
           <NameFields v={v} />
           <PhoneInput id="mobile" name="mobile" label="Mobile number" autoComplete="username" required
             hint="You will log in with this number. Each number can be registered only once." />
-          {askEmail && (
-            <div>
-              <label className="label" htmlFor="email">Email (for password reset)</label>
-              <input id="email" name="email" type="email" required maxLength={120} autoComplete="email" inputMode="email"
-                className="input" placeholder="yourname@gmail.com" />
-              <p className="mt-1 text-xs text-slate-500">If you forget your password, a code comes here. No email? Use a family member&apos;s Gmail.</p>
-            </div>
-          )}
+          <div>
+            <label className="label" htmlFor="email">Gmail / email (recovery email)</label>
+            <input id="email" name="email" type="email" required maxLength={120} autoComplete="email" inputMode="email"
+              className="input" placeholder="yourname@gmail.com" />
+            <p className="mt-1 text-xs text-slate-500">
+              If you forget your password, a code comes here. Please check the spelling. No email? Use a family member&apos;s Gmail.
+              You can add one more email later in My account.
+            </p>
+          </div>
           <div>
             <label className="label" htmlFor="password">Create a password</label>
             <PasswordInput id="password" name="password" autoComplete="new-password" required minLength={8} />

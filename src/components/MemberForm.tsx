@@ -8,6 +8,7 @@ import { FormMessage } from "./FormMessage";
 import { PersonFields } from "./PersonFields";
 import { PhoneInput } from "./PhoneInput";
 import { useFieldValues } from "./useFieldValues";
+import { APP_NAME } from "@/lib/config";
 
 type Props = {
   member?: Member | null;
@@ -31,7 +32,7 @@ export function MemberForm({ member, householdId, context, photoUrl, cities }: P
         extras={
           <>
             <PhoneInput id="mobile" name="mobile" label="Mobile (optional)"
-              hint="A number can be added only once in PJ Care."
+              hint={`A number can be added only once in ${APP_NAME}.`}
               defaultCountry={v("mobile_country", savedMobile.country)} defaultValue={v("mobile", savedMobile.local)} />
             <fieldset className="rounded-2xl border border-slate-200 p-3.5">
               <label className="flex items-start gap-3 text-sm">

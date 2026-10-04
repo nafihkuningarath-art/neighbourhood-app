@@ -1,4 +1,6 @@
 import "server-only";
+import { APP_NAME } from "./config";
+import { createAdminClient } from "./supabase/admin";
 
 /** Email is switched on only when a Resend key and a "from" address are set (free plan is enough) */
 export function emailEnabled() {
@@ -29,8 +31,8 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
   if (!emailEnabled()) return false;
   const title = purpose === "verify" ? "Confirm your recovery email" : "Reset your password";
   const line = purpose === "verify"
-    ? "Use this code to confirm this email for your PJ Care account."
-    : "Someone (hopefully you) asked to reset your PJ Care password. Use this code:";
+    ? `Use this code to confirm this email for your ${APP_NAME} account.`
+    : `Someone (hopefully you) asked to reset your ${APP_NAME} password. Use this code:`;
   const html = `
     <div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#F5F0E8;border-radius:16px;color:#2A261E">
       <h2 style="margin:0 0 12px;color:#475430">${title}</h2>
@@ -46,7 +48,7 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
       body: JSON.stringify({
         from: process.env.EMAIL_FROM,
         to: [to],
-        subject: `${code} is your PJ Care code`,
+        subject: `${code} is your ${APP_NAME} code`,
         html,
         text: `${title}\n\n${line}\n\n${code}\n\nIt works for 10 minutes, only once. Never share this code.`,
       }),
@@ -63,4 +65,25 @@ export function readEmail(value: FormDataEntryValue | null) {
   const email = String(value ?? "").trim().toLowerCase();
   if (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(email)) return null;
   return email;
+}
+
+export type RecoveryEmail = { email: string; confirmed: boolean };
+export const MAX_RECOVERY_EMAILS = 2;
+
+/** A person's recovery emails (oldest first). SERVER ONLY — call after checking who is asking. */
+export async function recoveryEmails(userId: string): Promise<RecoveryEmail[]> {
+  const { data } = await createAdminClient().rpc("sys_recovery_emails", { p_user: userId });
+  return ((data ?? []) as RecoveryEmail[]).filter((r) => r && typeof r.email === "string");
+}
+
+/** Saves a recovery email. confirmed = the person typed the code sent to it. */
+export async function addRecoveryEmail(userId: string, email: string, confirmed: boolean): Promise<"ok" | "exists" | "full" | "error"> {
+  const { data, error } = await createAdminClient().rpc("sys_recovery_email_add", { p_user: userId, p_email: email, p_confirmed: confirmed });
+  if (error) { console.error("[recovery]", error.message); return "error"; }
+  return data === "ok" || data === "exists" || data === "full" ? data : "error";
+}
+
+/** Recovery emails ready to show to their OWN person (masked) */
+export async function shownRecoveryEmails(userId: string) {
+  return (await recoveryEmails(userId)).map((r) => ({ email: r.email, masked: maskEmail(r.email), confirmed: r.confirmed }));
 }

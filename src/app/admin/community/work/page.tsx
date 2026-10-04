@@ -8,6 +8,7 @@ import { knownCities, photoLinks } from "@/lib/people-files";
 import { WARDS, type Member } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Work & abroad" };
 
@@ -103,7 +104,7 @@ export default async function WorkDirectory({ searchParams }: PageProps<"/admin/
                   {phone && (
                     <div className="mt-2 flex gap-2">
                       <a href={`tel:+${phone}`} className="btn-secondary btn-sm"><Phone className="size-4" /> Call</a>
-                      <WhatsAppButton mobile={phone} text={`Hello ${m.full_name}, this is the PJ Care committee.`} />
+                      <WhatsAppButton mobile={phone} text={`Hello ${m.full_name}, this is the ${APP_NAME} committee.`} />
                     </div>
                   )}
                 </div>

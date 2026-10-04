@@ -216,7 +216,7 @@ export function EventForm() {
       <div>
         <label className="label" htmlFor="location">Place (optional)</label>
         <input id="location" name="location" maxLength={150} className="input" defaultValue={v("location")}
-          placeholder="e.g. Committee hall, Pazhanjana" />
+          placeholder="e.g. Committee hall, Pazhanchana" />
       </div>
       <div>
         <label className="label" htmlFor="description">Details (optional)</label>

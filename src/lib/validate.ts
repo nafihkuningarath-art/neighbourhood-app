@@ -1,5 +1,6 @@
 import { countryByIso } from "./countries";
 import { ADULT_AGE, BLOOD_GROUPS, GENDERS, RELATIONS, WARDS, WORK_STATUSES, type WorkStatus } from "./types";
+import { APP_NAME } from "@/lib/config";
 
 export const MOBILE_ERROR = "Please enter a correct mobile number for the selected country.";
 
@@ -220,11 +221,11 @@ export function readHousehold(fd: FormData): { data?: HouseholdInput; error?: st
   };
 }
 
-/** Friendly message when a phone number is already used somewhere in PJ Care (null = some other error) */
+/** Friendly message when a phone number is already used somewhere in the app (null = some other error) */
 export function mobileTakenMessage(e: { code?: string; message: string } | null) {
   if (!e) return null;
   if (e.message.includes("MOBILE_TAKEN") || (e.code === "23505" && e.message.includes("mobile")))
-    return "This mobile number is already added in PJ Care. Each number can be used only once.";
+    return `This mobile number is already added in ${APP_NAME}. Each number can be used only once.`;
   return null;
 }
 

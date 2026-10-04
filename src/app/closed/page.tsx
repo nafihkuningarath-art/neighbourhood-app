@@ -4,6 +4,7 @@ import { Wrench } from "lucide-react";
 import { getMe, homeFor } from "@/lib/auth";
 import { logout } from "@/app/actions/auth";
 import { LogoMark } from "@/components/Brand";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Closed for maintenance" };
 
@@ -19,7 +20,7 @@ export default async function Closed() {
       </span>
       <h1 className="mt-5 text-2xl font-bold">Closed for maintenance</h1>
       <p className="mt-3 text-slate-600">
-        PJ Care is closed for a short time for maintenance. Your details are safe. Please try again later.
+        {APP_NAME} is closed for a short time for maintenance. Your details are safe. Please try again later.
       </p>
       <form action={logout} className="mt-8 w-full">
         <button className="btn-secondary w-full">Log out</button>

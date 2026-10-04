@@ -2,14 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { APP_NAME, TAGLINE_ML } from "@/lib/config";
 
-export const LOGO_ALT = "PJ Care logo";
+export const LOGO_ALT = `${APP_NAME} logo`;
 
 /** The round hands-and-heart logo on its own */
 export function LogoMark({ size, className = "" }: { size: number; className?: string }) {
   return <Image src="/brand/logo-mark.png" alt={LOGO_ALT} width={size} height={size} className={className} />;
 }
 
-/** Logo + "PJ Care" + Malayalam tagline, for the Login and Register pages */
+/** Logo + app name + Malayalam tagline, for the Login and Register pages */
 export function BrandHeader() {
   const [first, ...rest] = APP_NAME.split(" ");
   return (

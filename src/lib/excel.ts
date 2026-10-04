@@ -1,5 +1,6 @@
 import "server-only";
 import XlsxPopulate from "xlsx-populate";
+import { APP_NAME } from "@/lib/config";
 
 export type SheetData = { name: string; header: string[]; rows: (string | number | null | undefined)[][]; widths?: number[] };
 
@@ -29,7 +30,7 @@ export function stamp(name: string, mobile: string) {
   const now = new Date();
   const date = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Kolkata" }).format(now);
   const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(now);
-  return `CONFIDENTIAL · PJ Care · Downloaded by ${name} (+${mobile}) on ${date} ${time.toLowerCase()} · Do not share`;
+  return `CONFIDENTIAL · ${APP_NAME} · Downloaded by ${name} (+${mobile}) on ${date} ${time.toLowerCase()} · Do not share`;
 }
 
 export function fileDate() {

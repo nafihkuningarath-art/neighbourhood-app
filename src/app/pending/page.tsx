@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Ban, Clock, PowerOff } from "lucide-react";
 import { cookies } from "next/headers";
 import { getMe, isApproved, homeFor } from "@/lib/auth";
-import { emailForAll, maskEmail, readEmail, VERIFY_COOKIE } from "@/lib/email";
+import { emailForAll, MAX_RECOVERY_EMAILS, readEmail, shownRecoveryEmails, VERIFY_COOKIE } from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { RecoveryEmailCard } from "@/components/RecoveryEmailCard";
 import { RegisterForm } from "@/components/AuthForms";
@@ -39,13 +39,11 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
     const { data } = await createAdminClient().from("households").select("house_name, local_area, family_code").eq("owner_id", user.id).maybeSingle();
     house = data;
   }
-  let recovery: string | null = null;
-  let sentTo: string | null = null;
-  if (waiting && emailForAll()) {
-    const { data } = await createAdminClient().rpc("sys_recovery_email_get", { p_user: user.id });
-    recovery = typeof data === "string" && data ? data : null;
-    if (!recovery) sentTo = readEmail((await cookies()).get(VERIFY_COOKIE)?.value ?? null);
-  }
+  // The recovery email typed at registration (a code was sent to it if email codes are on)
+  const emails = waiting ? await shownRecoveryEmails(user.id) : [];
+  const codesOn = emailForAll();
+  const confirmed = emails.some((e) => e.confirmed);
+  const sentTo = waiting && codesOn && !confirmed ? readEmail((await cookies()).get(VERIFY_COOKIE)?.value ?? null) : null;
 
   return (
     <main className="page-enter mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center">
@@ -77,12 +75,16 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
           {house.family_code ? ` · ${house.family_code}` : ""}
         </p>
       )}
-      {waiting && emailForAll() && (
+      {waiting && house && (emails.length === 0 || (codesOn && !confirmed)) && (
         <div className="mt-6 w-full text-left">
-          {recovery
-            ? <p className="rounded-2xl bg-emerald-50 p-3 text-center text-sm text-emerald-800">✓ Recovery email confirmed: <b>{maskEmail(recovery)}</b></p>
-            : <RecoveryEmailCard current={null} sentTo={sentTo} heading="Confirm your email" />}
+          <RecoveryEmailCard emails={emails} codesOn={codesOn} max={MAX_RECOVERY_EMAILS} sentTo={sentTo}
+            heading={emails.length ? "Confirm your email" : "Add your recovery email"} />
         </div>
+      )}
+      {waiting && house && emails.length > 0 && (!codesOn || confirmed) && (
+        <p className="mt-4 w-full rounded-2xl bg-emerald-50 p-3 text-center text-sm text-emerald-800">
+          ✓ Recovery email saved: <b>{emails[0].masked}</b>
+        </p>
       )}
       {waiting && (
         <div className="mt-6 w-full text-left"><NotificationToggle /></div>

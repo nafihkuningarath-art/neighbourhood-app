@@ -8,8 +8,7 @@ import { ChangePasswordForm, NameForm } from "@/components/AccountForms";
 import { PageHeader } from "@/components/PageHeader";
 import { NotificationToggle } from "@/components/NotificationToggle";
 import { isOwner } from "@/lib/owner";
-import { emailEnabled, maskEmail } from "@/lib/email";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { emailForAll, MAX_RECOVERY_EMAILS, shownRecoveryEmails } from "@/lib/email";
 import { RecoveryEmailCard } from "@/components/RecoveryEmailCard";
 
 export const metadata: Metadata = { title: "My account" };
@@ -17,10 +16,7 @@ export const metadata: Metadata = { title: "My account" };
 export default async function Account() {
   const { profile, user } = await requireMember();
   const owner = await isOwner(user.id);
-  const withEmail = emailEnabled();
-  const recovery = withEmail
-    ? ((await createAdminClient().rpc("sys_recovery_email_get", { p_user: user.id })).data as string | null)
-    : null;
+  const emails = await shownRecoveryEmails(user.id);
   return (
     <>
       <PageHeader title="My account" back="/home" />
@@ -38,7 +34,9 @@ export default async function Account() {
           <ChevronRight className="size-5 text-slate-400" />
         </Link>
         <section className="card"><NameForm name={profile.full_name} /></section>
-        {withEmail && <div id="recovery" className="scroll-mt-24"><RecoveryEmailCard current={recovery ? maskEmail(recovery) : null} /></div>}
+        <div id="recovery" className="scroll-mt-24">
+          <RecoveryEmailCard emails={emails} codesOn={emailForAll()} max={MAX_RECOVERY_EMAILS} heading="Recovery emails" />
+        </div>
         <section className="card">
           <h2 className="mb-3 font-semibold">Change password</h2>
           <ChangePasswordForm />

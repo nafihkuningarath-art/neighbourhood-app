@@ -10,6 +10,7 @@ import { ActionButton } from "@/components/ActionButton";
 import { PageHeader } from "@/components/PageHeader";
 import { PersonCard } from "@/components/PersonCard";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Registration requests" };
 
@@ -63,7 +64,7 @@ export default async function Requests() {
                 </a>
                 <p className="mt-1 text-xs text-slate-500">Registered {showDateTime(p.created_at)}</p>
                 <WhatsAppButton mobile={p.mobile} className="mt-2"
-                  text={`Hello ${p.full_name}, this is the PJ Care committee. We got your registration and will approve it after a quick check.`} />
+                  text={`Hello ${p.full_name}, this is the ${APP_NAME} committee. We got your registration and will approve it after a quick check.`} />
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <ActionButton action={approveUser} fields={{ user_id: p.id }} label="Approve"
                     icon={<Check className="size-5" />} className="btn-primary w-full" pendingLabel="Approving…" />

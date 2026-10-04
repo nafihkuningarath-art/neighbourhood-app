@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
   return new NextResponse(new Uint8Array(file), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      "Content-Disposition": `attachment; filename="pazhanjana-care-data-${fileDate()}.xlsx"`,
+      "Content-Disposition": `attachment; filename="pazhanchana-care-data-${fileDate()}.xlsx"`,
       "Cache-Control": "no-store",
     },
   });
