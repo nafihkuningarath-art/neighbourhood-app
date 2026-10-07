@@ -16,7 +16,7 @@ const GENDER_OF: Record<string, "Male" | "Female"> = {
   Wife: "Female", Daughter: "Female", Mother: "Female", Sister: "Female", Grandmother: "Female", Granddaughter: "Female", "Daughter-in-law": "Female",
 };
 
-/** "Kuningarath" from "Nafih Kuningarath" (for people saved before first/last names existed) */
+/** the last name from a full name like "Abdul Rahman" (for people saved before first/last names existed) */
 export function splitName(full: string | null | undefined) {
   const parts = (full ?? "").trim().split(/\s+/);
   return parts.length < 2 ? { first: parts[0] ?? "", last: "" } : { first: parts.slice(0, -1).join(" "), last: parts[parts.length - 1] };
@@ -52,13 +52,13 @@ export function NameFields({ v, member }: { v: Props["v"]; member?: Member | nul
           <label className="label" htmlFor="first_name">First name</label>
           <input id="first_name" name="first_name" required minLength={2} maxLength={60} autoComplete="given-name" autoCapitalize="words"
             pattern="[\p{L}\p{M} .'’\-]+" title="Letters only, as on the passport / registered name" className="input"
-            defaultValue={v("first_name", member?.first_name ?? split.first)} placeholder="e.g. Nafih" />
+            defaultValue={v("first_name", member?.first_name ?? split.first)} placeholder="e.g. Abdul" />
         </div>
         <div>
           <label className="label" htmlFor="last_name">Last name</label>
           <input id="last_name" name="last_name" required minLength={1} maxLength={60} autoComplete="family-name" autoCapitalize="words"
             pattern="[\p{L}\p{M} .'’\-]+" title="Letters only, as on the passport / registered name" className="input"
-            defaultValue={v("last_name", member?.last_name ?? split.last)} placeholder="e.g. Kuningarath" />
+            defaultValue={v("last_name", member?.last_name ?? split.last)} placeholder="e.g. Rahman" />
         </div>
       </div>
       <p className="mt-1 text-xs text-slate-500">Exactly as on the passport / registered name. No short names or nicknames.</p>
