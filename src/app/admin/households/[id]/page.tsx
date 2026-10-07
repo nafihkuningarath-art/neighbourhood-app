@@ -13,6 +13,8 @@ import { PersonCard } from "@/components/PersonCard";
 import { photoLinks } from "@/lib/people-files";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { FaceTwinsNotice, SizeChangedNote } from "@/components/AdminFlags";
+import { faceTwinsFor } from "@/lib/face-prints";
 import { FamilyProgress } from "@/components/FamilyProgress";
 import { APP_NAME } from "@/lib/config";
 
@@ -30,6 +32,7 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
   if (!h) notFound();
   await supabase.rpc("log_admin_action", { p_action: "view_household", p_record: id });
   const photos = await photoLinks(h.members);
+  const twins = await faceTwinsFor(h.id);
 
   return (
     <>
@@ -49,6 +52,8 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
             </div>
           </section>
         )}
+        <SizeChangedNote first={h.family_size_first} now={h.family_size} />
+        <FaceTwinsNotice twins={twins} />
         <section>
           {h.family_size ? (
             <div className="card mb-3">

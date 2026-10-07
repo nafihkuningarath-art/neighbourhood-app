@@ -11,6 +11,8 @@ import { logout } from "@/app/actions/auth";
 import { showMobile } from "@/lib/format";
 import { LogoMark } from "@/components/Brand";
 import { NotificationToggle } from "@/components/NotificationToggle";
+import { FamilyProgress } from "@/components/FamilyProgress";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Account status" };
 
@@ -21,8 +23,8 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
   if (isApproved(profile)) redirect(homeFor(profile));
 
   let Icon = Clock, title = "Waiting for approval", body =
-    "Thank you for registering. A committee admin will check your details and approve your account soon. " +
-    "They may call you to confirm. Please check back later.";
+    "Thank you for registering. First add ALL your family members below. After everyone is added, a committee admin will check your details and approve your account. " +
+    "They may call you to confirm.";
   if (profile?.status === "rejected") {
     Icon = Ban; title = "Not approved";
     body = "Your registration was not approved. If you think this is a mistake, please contact the committee.";
@@ -34,10 +36,16 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
   // While waiting: confirm the recovery email typed at registration (code already sent)
   const waiting = profile?.status === "pending" && profile.is_active;
   // Details (house + own photo/ID) must be saved before the admin can approve
-  let house: { house_name: string; local_area: string | null; family_code: string | null } | null = null;
+  let house: { house_name: string; local_area: string | null; family_code: string | null; family_size: number | null } | null = null;
+  let added = 0;
   if (waiting) {
-    const { data } = await createAdminClient().from("households").select("house_name, local_area, family_code").eq("owner_id", user.id).maybeSingle();
+    const admin = createAdminClient();
+    const { data } = await admin.from("households").select("id, house_name, local_area, family_code, family_size").eq("owner_id", user.id).maybeSingle();
     house = data;
+    if (data) {
+      const { count } = await admin.from("members").select("id", { count: "exact", head: true }).eq("household_id", data.id);
+      added = count ?? 0;
+    }
   }
   // The recovery email typed at registration (a code was sent to it if email codes are on)
   const emails = waiting ? await shownRecoveryEmails(user.id) : [];
@@ -74,6 +82,20 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
           ✓ Details sent: <b>{house.house_name}</b>{house.local_area ? `, ${house.local_area}` : ""}
           {house.family_code ? ` · ${house.family_code}` : ""}
         </p>
+      )}
+      {waiting && house && (
+        <section className="card mt-6 w-full space-y-3 border-accent-200 text-left">
+          <h2 className="font-semibold">Your family</h2>
+          {house.family_size ? <FamilyProgress added={added} total={house.family_size} /> : (
+            <p className="text-sm text-slate-600">Tell us how many people live in your family, then add each person.</p>
+          )}
+          <Link href="/pending/family" className="btn-primary w-full">
+            {!house.family_size ? "Add family size and members" : added < house.family_size ? "Add family members" : "See my family"}
+          </Link>
+          {house.family_size && added >= house.family_size && (
+            <p className="rounded-2xl bg-emerald-50 p-2.5 text-center text-sm text-emerald-800">✓ Everyone is added. Waiting for the committee to approve.</p>
+          )}
+        </section>
       )}
       {waiting && house && (emails.length === 0 || (codesOn && !confirmed)) && (
         <div className="mt-6 w-full text-left">

@@ -38,6 +38,13 @@ export async function requireAccount() {
   return { ...me, user: me.user, profile: me.profile };
 }
 
+/** Approved members, and people still waiting for approval (they must add their whole family first) */
+export async function requireFamilyEditor() {
+  const me = await requireAccount();
+  if (!me.open) redirect("/closed");
+  return { ...me, waiting: me.profile.status !== "approved" };
+}
+
 /** Page needs an approved, active admin */
 export async function requireAdmin() {
   const me = await requireMember();

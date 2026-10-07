@@ -9,7 +9,7 @@ import { readRegistrationDetails, saveRegistrationDetails } from "@/lib/registra
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addRecoveryEmail, emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
 import { APP_NAME } from "@/lib/config";
-import { checkPassword, mobileToLoginEmail, readMobile, readName, MOBILE_ERROR, text, fail } from "@/lib/validate";
+import { checkPassword, mobileToLoginEmail, nameTakenMessage, nameTakenText, readMobile, readName, MOBILE_ERROR, text, fail } from "@/lib/validate";
 import type { FormState, Profile } from "@/lib/types";
 
 function friendlyAuthError(e: { code?: string; message: string; status?: number }) {
@@ -55,6 +55,10 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   const details = await readRegistrationDetails(fd);
   if ("error" in details) return failAt(fd, details.error, details.step);
   if (fd.get("consent") !== "on") return failAt(fd, "Please tick the consent box to continue.", 3);
+
+  // The same full name can be registered only once (checked BEFORE the account is created)
+  const { data: nameTaken } = await createAdminClient().rpc("sys_name_taken", { p_name: details.data.self.full_name });
+  if (nameTaken) return failAt(fd, nameTakenText(), 0);
 
   // A number already added in a family can't register again
   const { count } = await createAdminClient().from("members").select("id", { count: "exact", head: true }).eq("mobile", mobile);
@@ -152,13 +156,16 @@ export async function updateMyName(_: FormState, fd: FormData): Promise<FormStat
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
   const { data: me } = await supabase.from("profiles").select("mobile").eq("id", user.id).maybeSingle();
+  // my own family record first: the same full name can be registered only once
+  const { data: house } = await supabase.from("households").select("id").eq("owner_id", user.id).maybeSingle();
+  if (house && me?.mobile) {
+    const { error: mErr } = await supabase.from("members")
+      .update({ full_name: name.full_name, first_name: name.first_name, last_name: name.last_name })
+      .eq("household_id", house.id).eq("mobile", me.mobile);
+    if (mErr) return fail(fd, nameTakenMessage(mErr) ?? "Could not save. Please try again.");
+  }
   const { error } = await supabase.from("profiles").update({ full_name: name.full_name }).eq("id", user.id);
   if (error) return fail(fd, "Could not save. Please try again.");
-  // keep my own family record the same
-  const { data: house } = await supabase.from("households").select("id").eq("owner_id", user.id).maybeSingle();
-  if (house && me?.mobile)
-    await supabase.from("members").update({ full_name: name.full_name, first_name: name.first_name, last_name: name.last_name })
-      .eq("household_id", house.id).eq("mobile", me.mobile);
   revalidatePath("/home", "layout");
   return { ok: "Name updated." };
 }

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, Loader2, RotateCcw } from "lucide-react";
-import { canvasToFile, cropAroundFace, fileToCanvas, findFaces, sharpness } from "./face";
+import { canvasToFile, cropAroundFace, faceVector, fileToCanvas, findFaces, sharpness } from "./face";
 import { FaceCamera } from "./FaceCamera";
 
 /**
@@ -23,6 +23,7 @@ type Props = {
 export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const needRef = useRef<HTMLInputElement>(null);
+  const vecRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -36,6 +37,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
 
   const reject = useCallback((msg: string) => {
     if (fileRef.current) fileRef.current.value = "";
+    if (vecRef.current) vecRef.current.value = "";
     setPreview(null);
     setError(msg);
   }, []);
@@ -59,6 +61,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
       if (q.sharp < BLUR_LIMIT) return reject("This photo is blurry. Please take it again, holding the phone still.");
       const file = await canvasToFile(out, "face.jpg", 0.85);
       if (!file) return reject("Could not use this photo. Please try another.");
+      if (vecRef.current) { setBusy("Almost done…"); const v = await faceVector(out); vecRef.current.value = v ? JSON.stringify(v.map((n) => Math.round(n * 1e5) / 1e5)) : ""; }
       const dt = new DataTransfer();
       dt.items.add(file);
       if (fileRef.current) fileRef.current.files = dt.files;
@@ -101,6 +104,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
       </div>
       {/* the checked photo is sent from here */}
       <input ref={fileRef} type="file" name={name} hidden tabIndex={-1} />
+      <input ref={vecRef} type="hidden" name="face_vec" />
       {/* not read-only on purpose: phones skip read-only fields when checking a form */}
       <input ref={needRef} type="text" aria-hidden tabIndex={-1} className="pointer-events-none absolute size-px opacity-0" value={has ? "ok" : ""} onChange={() => {}} />
       {busy ? <p className="mt-2 text-xs text-slate-500">{busy}</p>

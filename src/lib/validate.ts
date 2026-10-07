@@ -234,6 +234,14 @@ export function mobileTakenMessage(e: { code?: string; message: string } | null)
   return null;
 }
 
+/** The same full name can be registered only once (the database refuses a second one) */
+export function nameTakenText() {
+  return `A person with this exact name is already registered in ${APP_NAME}. If this is you, please log in. If you are a different person with the same name, please contact the committee.`;
+}
+export function nameTakenMessage(e: { code?: string; message: string } | null) {
+  return e && e.code === "23505" && e.message.includes("members_full_name_unique") ? nameTakenText() : null;
+}
+
 /** Only allow redirects to our own pages */
 export function safePath(p: string | null | undefined, fallback: string) {
   if (!p || !p.startsWith("/") || p.startsWith("//")) return fallback;

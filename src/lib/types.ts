@@ -24,6 +24,7 @@ export type Household = {
   local_area: string | null;
   extra_contact: string | null;
   family_size: number | null;
+  family_size_first?: number | null;
   family_code: string | null;
   created_at: string;
   updated_at: string;

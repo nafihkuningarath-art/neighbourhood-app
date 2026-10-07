@@ -13,7 +13,7 @@ import { APP_NAME } from "@/lib/config";
 type Props = {
   member?: Member | null;
   householdId?: string;
-  context?: "admin";
+  context?: "admin" | "waiting";
   photoUrl?: string | null;
   cities?: string[];
 };

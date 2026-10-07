@@ -162,7 +162,8 @@ export function RegisterForm({ mode = "register", cities = [] }: {
           <span>
             I agree to share my family&apos;s details and photos with the neighbourhood committee. Only approved
             committee admins and the app&apos;s technical administrator (for security) can see them. I can ask for my data
-            to be deleted at any time.
+            to be deleted at any time. To avoid one person being registered twice, the app also keeps a private face print
+            (numbers, not a picture) that only the committee&apos;s warning check uses.
           </span>
         </label>
       </div>

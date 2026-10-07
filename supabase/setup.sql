@@ -1886,3 +1886,102 @@ begin
       add constraint households_family_size_check check (family_size is null or family_size between 1 and 20);
   end if;
 end $$;
+
+
+-- =====================================================================
+--  18. Unique names + approval gate — same as migrations/016_unique_names_approval_gate.sql
+-- =====================================================================
+-- 1) One person = one name
+create unique index if not exists members_full_name_unique
+  on public.members ((lower(regexp_replace(btrim(full_name), '\s+', ' ', 'g'))));
+
+-- Used by the website BEFORE creating an account (so nobody is left half-registered)
+create or replace function public.sys_name_taken(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.members m
+     where lower(regexp_replace(btrim(m.full_name), '\s+', ' ', 'g')) = lower(regexp_replace(btrim(p_name), '\s+', ' ', 'g'))
+  );
+$$;
+revoke execute on function public.sys_name_taken(text) from public, anon, authenticated;
+grant execute on function public.sys_name_taken(text) to service_role;
+
+-- 2) Approval gate
+create or replace function public.approve_user(target uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_house uuid;
+  v_size  smallint;
+  v_count int;
+begin
+  if not public.is_admin() then raise exception 'NOT_ALLOWED'; end if;
+  if private.is_owner_id(target) then raise exception 'PROTECTED_ACCOUNT'; end if;
+
+  -- The family must be complete first. Only the owner (technical admin) may skip this.
+  if not private.is_owner_id(auth.uid()) then
+    select h.id, h.family_size into v_house, v_size from public.households h where h.owner_id = target;
+    if v_house is null or v_size is null then raise exception 'FAMILY_SIZE_MISSING'; end if;
+    select count(*) into v_count from public.members where household_id = v_house;
+    if v_count < v_size then raise exception 'FAMILY_INCOMPLETE'; end if;
+  end if;
+
+  update public.profiles
+     set status = 'approved', is_active = true,
+         approved_by = auth.uid(), approved_at = now()
+   where id = target;
+  insert into public.audit_logs (actor_id, action, table_name, record_id)
+  values (auth.uid(), 'approve_user', 'profiles', target);
+end;
+$$;
+
+-- ===== 19) Family-size history + private face prints (migration 017) =====
+
+-- 1) First family size
+alter table public.households add column if not exists family_size_first smallint;
+update public.households set family_size_first = family_size where family_size_first is null and family_size is not null;
+
+create or replace function public.households_remember_first_size()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.family_size_first is null and new.family_size is not null then
+    new.family_size_first := new.family_size;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists households_remember_first_size on public.households;
+create trigger households_remember_first_size before insert or update on public.households
+  for each row execute function public.households_remember_first_size();
+
+-- 2) Face prints (private)
+create table if not exists public.member_face_prints (
+  member_id  uuid primary key references public.members(id) on delete cascade,
+  vec        real[] not null check (array_length(vec, 1) = 128),
+  created_at timestamptz not null default now()
+);
+alter table public.member_face_prints enable row level security;
+revoke all on public.member_face_prints from public, anon, authenticated;
+
+create or replace function public.sys_set_face_print(p_member uuid, p_vec real[])
+returns void language sql security definer set search_path = '' as $$
+  insert into public.member_face_prints (member_id, vec) values (p_member, p_vec)
+  on conflict (member_id) do update set vec = excluded.vec, created_at = now();
+$$;
+revoke execute on function public.sys_set_face_print(uuid, real[]) from public, anon, authenticated;
+grant execute on function public.sys_set_face_print(uuid, real[]) to service_role;
+
+-- Pairs that look alike: one member of this house vs any other member (distance below 0.5 = very similar)
+create or replace function public.sys_face_twins(p_household uuid)
+returns table (member_id uuid, other_id uuid, dist double precision)
+language sql stable security definer set search_path = '' as $$
+  select a.member_id, b.member_id,
+         sqrt((select sum((x - y) * (x - y)) from unnest(a.vec, b.vec) as t(x, y)))::double precision
+    from public.member_face_prints a
+    join public.members ma on ma.id = a.member_id and ma.household_id = p_household
+    join public.member_face_prints b on b.member_id <> a.member_id
+   where sqrt((select sum((x - y) * (x - y)) from unnest(a.vec, b.vec) as t(x, y))) < 0.5
+   order by 3
+   limit 20;
+$$;
+revoke execute on function public.sys_face_twins(uuid) from public, anon, authenticated;
+grant execute on function public.sys_face_twins(uuid) to service_role;

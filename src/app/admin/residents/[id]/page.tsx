@@ -6,9 +6,13 @@ import { requireAdmin } from "@/lib/auth";
 import { showDateTime, showMobile } from "@/lib/format";
 import { UUID_RE } from "@/lib/validate";
 import type { Profile } from "@/lib/types";
-import { approveUser, deleteAccount, rejectUser, resetPassword, setActive } from "@/app/actions/admin";
+import { deleteAccount, rejectUser, resetPassword, setActive } from "@/app/actions/admin";
 import { ActionButton, ConfirmDelete } from "@/components/ActionButton";
+import { ApproveControl } from "@/components/ApproveControl";
+import { isOwner } from "@/lib/owner";
 import { PageHeader, StatusBadge } from "@/components/PageHeader";
+import { FaceTwinsNotice, SizeChangedNote } from "@/components/AdminFlags";
+import { faceTwinsFor } from "@/lib/face-prints";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { APP_NAME } from "@/lib/config";
 
@@ -20,9 +24,14 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
   const { supabase, user } = await requireAdmin();
   const [{ data: p }, { data: house }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
-    supabase.from("households").select("id, house_name, house_number").eq("owner_id", id).maybeSingle(),
+    supabase.from("households").select("id, house_name, house_number, family_size, family_size_first").eq("owner_id", id).maybeSingle(),
   ]);
   if (!p) notFound();
+  const { count: addedCount } = house
+    ? await supabase.from("members").select("id", { count: "exact", head: true }).eq("household_id", house.id)
+    : { count: 0 };
+  const twins = house ? await faceTwinsFor(house.id) : [];
+  const viewerIsOwner = await isOwner(user.id);
   const self = p.id === user.id;
   const f = { user_id: p.id };
 
@@ -58,6 +67,9 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
           )}
         </section>
 
+        <SizeChangedNote first={house?.family_size_first} now={house?.family_size} />
+        <FaceTwinsNotice twins={twins} />
+
         {self ? (
           <p className="card text-sm text-slate-500">This is your own account. Use &quot;My family → Account&quot; to change your name or password.</p>
         ) : p.role === "admin" ? (
@@ -67,7 +79,12 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
             <section className="card space-y-3">
               <h2 className="font-semibold">Account actions</h2>
               <div className="flex flex-wrap gap-3">
-                {p.status !== "approved" && <ActionButton action={approveUser} fields={f} label="Approve" className="btn-primary btn-sm" />}
+                {p.status !== "approved" && (
+                  <div className="w-full">
+                    <ApproveControl userId={p.id} name={p.full_name} mobile={p.mobile} added={addedCount ?? 0}
+                      total={house?.family_size ?? null} hasHouse={!!house} isOwner={viewerIsOwner} />
+                  </div>
+                )}
                 {p.status === "pending" && <ActionButton action={rejectUser} fields={f} label="Reject" />}
                 {p.status === "approved" && (p.is_active
                   ? <ActionButton action={setActive} fields={{ ...f, active: "false" }} label="Turn account off" />

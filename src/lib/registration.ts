@@ -1,10 +1,11 @@
 import "server-only";
 import { createAdminClient } from "./supabase/admin";
 import { readPeopleFiles, savePeopleFiles, type PeopleFiles } from "./people-files";
-import { mobileTakenMessage, readHousehold, readMember, type HouseholdInput, type MemberInput } from "./validate";
+import { mobileTakenMessage, nameTakenMessage, readHousehold, readMember, type HouseholdInput, type MemberInput } from "./validate";
+import { readFaceVec, saveFacePrint } from "./face-prints";
 import type { Member } from "./types";
 
-export type RegistrationDetails = { house: HouseholdInput; self: MemberInput; files: PeopleFiles };
+export type RegistrationDetails = { house: HouseholdInput; self: MemberInput; files: PeopleFiles; faceVec: number[] | null };
 
 /**
  * Checks the "About you" + "Your house" parts of registration.
@@ -25,7 +26,7 @@ export async function readRegistrationDetails(fd: FormData):
 
   const house = readHousehold(fd);
   if (!house.data) return { error: house.error!, step: 2 };
-  return { data: { house: house.data, self: self.data, files } };
+  return { data: { house: house.data, self: self.data, files, faceVec: readFaceVec(fd) } };
 }
 
 /** Saves the house + the person as its first member + their photos. Runs with full access, AFTER the checks above. */
@@ -45,9 +46,10 @@ export async function saveRegistrationDetails(userId: string, mobile: string, d:
     .insert({ ...d.self, mobile, household_id: house.id }).select("*").single<Member>();
   if (mErr || !me) {
     await admin.from("households").delete().eq("id", house.id);
-    return { error: mobileTakenMessage(mErr) ?? "Could not save your details. Please try again." };
+    return { error: mobileTakenMessage(mErr) ?? nameTakenMessage(mErr) ?? "Could not save your details. Please try again." };
   }
   const up = await savePeopleFiles(me, d.files);
   if ("error" in up) return { error: up.error ?? "Could not save your photo." };
+  if (d.files.photo) await saveFacePrint(me.id, d.faceVec);
   return { ok: true };
 }

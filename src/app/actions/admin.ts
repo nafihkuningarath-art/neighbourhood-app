@@ -24,6 +24,8 @@ function friendly(message: string) {
   if (message.includes("WRONG_ADMIN_CODE")) return "Wrong admin password. Nothing was changed.";
   if (message.includes("ADMIN_CODE_NOT_SET")) return "The admin password has not been set up yet.";
   if (message.includes("CODE_TOO_SHORT")) return "The code must be at least 6 characters.";
+  if (message.includes("FAMILY_SIZE_MISSING")) return "This person has not said how many people live in their family yet. Ask them to add it first.";
+  if (message.includes("FAMILY_INCOMPLETE")) return "Not all family members are added yet. You can approve only after everyone is added. Send them a reminder on WhatsApp.";
   if (message.includes("PROTECTED_ACCOUNT")) return "This account can't be changed.";
   if (message.includes("NOT_PENDING")) return "Only waiting registrations can be rejected. Use 'Turn account off' instead.";
   return "Something went wrong. Please try again.";

@@ -10,6 +10,11 @@ type Detection = { score: number; box: Box };
 type FaceApi = {
   nets: {
     tinyFaceDetector: { loadFromUri(url: string): Promise<void>; isLoaded: boolean };
+    faceLandmark68TinyNet: { loadFromUri(url: string): Promise<void>; isLoaded: boolean };
+    faceRecognitionNet: { loadFromUri(url: string): Promise<void>; isLoaded: boolean };
+  };
+  detectSingleFace(input: HTMLCanvasElement, options: unknown): {
+    withFaceLandmarks(tiny: boolean): { withFaceDescriptor(): Promise<{ descriptor: Float32Array } | undefined> };
   };
   TinyFaceDetectorOptions: new (o: { inputSize: number; scoreThreshold: number }) => unknown;
   detectAllFaces(input: HTMLVideoElement | HTMLCanvasElement | HTMLImageElement, options: unknown): Promise<Detection[]>;
@@ -110,4 +115,21 @@ export function sharpness(src: HTMLCanvasElement) {
 
 export function canvasToFile(c: HTMLCanvasElement, name: string, quality = 0.85): Promise<File | null> {
   return new Promise((r) => c.toBlob((b) => r(b ? new File([b], name, { type: "image/jpeg" }) : null), "image/jpeg", quality));
+}
+
+/**
+ * A private "face print" (128 numbers, not a picture) so the committee can be warned if the same person
+ * is registered twice. Loads ~6.5 MB once; if anything fails the photo still works (returns null).
+ */
+export async function faceVector(face: HTMLCanvasElement): Promise<number[] | null> {
+  try {
+    const f = await loadFaceApi();
+    if (!f.nets.faceLandmark68TinyNet.isLoaded) await f.nets.faceLandmark68TinyNet.loadFromUri("/models");
+    if (!f.nets.faceRecognitionNet.isLoaded) await f.nets.faceRecognitionNet.loadFromUri("/models");
+    const r = await f.detectSingleFace(face, new f.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.3 })).withFaceLandmarks(true).withFaceDescriptor();
+    if (!r || r.descriptor.length !== 128) return null;
+    return Array.from(r.descriptor);
+  } catch {
+    return null;
+  }
 }
