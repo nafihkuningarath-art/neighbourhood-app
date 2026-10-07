@@ -15,7 +15,7 @@ import { findFaces, loadFaceApi } from "./face";
  */
 type Props = { onCapture: (canvas: HTMLCanvasElement) => void; onClose: (error?: string) => void };
 
-const MIN_ZOOM = 1;
+const MIN_ZOOM = 0.5; // below 1x the picture is shown smaller, so a big/close face still fits the guide
 const MAX_ZOOM = 2; // more than this makes the photo too small to check
 const STEP = 0.25;
 
@@ -147,9 +147,9 @@ export function FaceCamera({ onCapture, onClose }: Props) {
     if (!v || !canTake || !v.videoWidth) return;
     const { fw: cw, fh: ch } = dimsRef.current;
     const z = zoomRef.current;
-    // exactly what is visible in the frame (after zoom), saved the right way round (not mirrored)
+    // what is visible in the frame (after zoom; never more than the camera really sees), saved the right way round (not mirrored)
     const scale = Math.max(cw / v.videoWidth, ch / v.videoHeight);
-    const sw = cw / (scale * z), sh = ch / (scale * z);
+    const sw = Math.min(v.videoWidth, cw / (scale * z)), sh = Math.min(v.videoHeight, ch / (scale * z));
     const sx = (v.videoWidth - sw) / 2, sy = (v.videoHeight - sh) / 2;
     const c = document.createElement("canvas");
     c.width = Math.round(sw); c.height = Math.round(sh);

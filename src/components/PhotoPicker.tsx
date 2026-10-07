@@ -9,8 +9,8 @@ import { FaceCamera } from "./FaceCamera";
  * A person's face photo. Every photo is checked on the phone before it can be used:
  * exactly ONE real human face, big enough, not blurry/dark -> cut to a portrait (800px).
  */
-const BLUR_LIMIT = 25; // tested: sharp photos 150-900, blurry < 25
-const DARK_LIMIT = 45;
+const BLUR_LIMIT = 15; // tested: sharp photos 150-900; only very blurry photos fall below this
+const DARK_LIMIT = 30;
 
 type Props = {
   name: "photo_file";
@@ -44,20 +44,19 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
   const checkAndUse = useCallback(async (src: HTMLCanvasElement, fromCamera = false) => {
     setError("");
     try {
-      if (Math.min(src.width, src.height) < 300) return reject("This photo is too small. Please take a new one.");
+      if (Math.min(src.width, src.height) < 240) return reject("This photo is too small. Please take a new one or choose a bigger photo.");
       setBusy("Checking the photo…");
       const faces = await findFaces(src, 416, 0.5);
-      if (faces.length === 0) return reject("No face found. Please use a clear photo of the person's face — not an object, animal or drawing.");
-      if (faces.length > 1) return reject("More than one face in this photo. Please use a photo of only this person.");
+      if (faces.length === 0) return reject("No face found. Please use a photo that shows the person's face clearly.");
+      if (faces.length > 1) return reject("More than one face. Please use a photo of only this person.");
       const box = faces[0].box;
-      // A real selfie's face fills 30-60% of the photo; a face printed on a card or in a far-away photo is much smaller.
-      // (The camera already checks the size with the oval.)
-      if (!fromCamera && box.width < src.width * 0.25)
-        return reject("The face is too small — this looks like a far-away photo or a photo of a card. Please take a selfie, or use a close-up photo of the face.");
+      // Only a tiny face (a far-away photo) is refused. The camera already checks the size with the oval.
+      if (!fromCamera && box.width < src.width * 0.12)
+        return reject("The face is too small in this photo. Please choose a closer photo, or take a selfie.");
       const out = cropAroundFace(src, box, 800);
       const q = sharpness(out);
-      if (q.bright < DARK_LIMIT) return reject("This photo is too dark. Please take it in better light.");
-      if (q.sharp < BLUR_LIMIT) return reject("This photo is blurry. Hold the phone still, tap to focus and take it again.");
+      if (q.bright < DARK_LIMIT) return reject("This photo is too dark. Please use a brighter one.");
+      if (q.sharp < BLUR_LIMIT) return reject("This photo is blurry. Please take it again, holding the phone still.");
       const file = await canvasToFile(out, "face.jpg", 0.85);
       if (!file) return reject("Could not use this photo. Please try another.");
       const dt = new DataTransfer();
