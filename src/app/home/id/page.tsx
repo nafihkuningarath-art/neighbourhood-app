@@ -69,7 +69,8 @@ export default async function FamilyId() {
             {place && <p className="text-slate-600">{place}</p>}
             <p className="mt-2"><span className="text-slate-500">Head:</span> <b>{head?.full_name ?? profile.full_name}</b></p>
             <p><span className="text-slate-500">Contact:</span> <span className="whitespace-nowrap">{showMobile(profile.mobile)}</span></p>
-            <p><span className="text-slate-500">Members:</span> {house.members.length}</p>
+            <p><span className="text-slate-500">Members:</span> {house.members.length}{house.family_size ? ` of ${house.family_size}` : ""}
+              {house.family_size && house.members.length < house.family_size && <span className="ml-2 badge bg-accent-50 text-accent-700">Incomplete</span>}</p>
           </div>
         </div>
       </article>

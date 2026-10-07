@@ -8,6 +8,7 @@ import { LogoMark } from "@/components/Brand";
 import { NotificationToggle } from "@/components/NotificationToggle";
 import { NewsTicker } from "@/components/NewsTicker";
 import { RecoveryReminder } from "@/components/RecoveryReminder";
+import { FamilyProgress, FamilyReminder } from "@/components/FamilyProgress";
 import { missingFor } from "@/lib/people-files";
 import { residentTicker } from "@/lib/ticker";
 
@@ -49,6 +50,8 @@ export default async function ResidentHome() {
       <NewsTicker items={ticker} heading="What's new" allHref="/home/news" />
 
       <RecoveryReminder userId={user.id} />
+
+      {house && <FamilyReminder added={members.length} total={house.family_size} />}
 
       {needDetails > 0 && (
         <Link href="/home/members" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
@@ -95,6 +98,7 @@ export default async function ResidentHome() {
               </h2>
               <Link href="/home/members" className="text-sm font-semibold text-brand-700">See all</Link>
             </div>
+            <FamilyProgress added={members.length} total={house.family_size} className="mt-3" />
             {members.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">No family members added yet.</p>
             ) : (

@@ -199,6 +199,7 @@ export type HouseholdInput = {
   address: string | null;
   local_area: string;
   extra_contact: string | null;
+  family_size: number;
 };
 
 export function readHousehold(fd: FormData): { data?: HouseholdInput; error?: string } {
@@ -207,6 +208,9 @@ export function readHousehold(fd: FormData): { data?: HouseholdInput; error?: st
   const local_area = text(fd, "local_area", 40);
   if (house_name.length < 2) return { error: "Please enter the house name." };
   if (!(WARDS as readonly string[]).includes(local_area)) return { error: "Please choose your area / ward from the list." };
+  const family_size = Number(String(fd.get("family_size") ?? "").trim());
+  if (!Number.isInteger(family_size) || family_size < 1 || family_size > 20)
+    return { error: "Please tell us how many people live in your family (a number from 1 to 20)." };
 
   const extra_contact = readMobile(fd, "extra_contact");
   if (extra_contact === false) return { error: MOBILE_ERROR };
@@ -217,6 +221,7 @@ export function readHousehold(fd: FormData): { data?: HouseholdInput; error?: st
       address: optionalText(fd, "address", 200),
       local_area,
       extra_contact,
+      family_size,
     },
   };
 }

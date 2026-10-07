@@ -13,6 +13,7 @@ import { PersonCard } from "@/components/PersonCard";
 import { photoLinks } from "@/lib/people-files";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { FamilyProgress } from "@/components/FamilyProgress";
 import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "House details" };
@@ -49,6 +50,15 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
           </section>
         )}
         <section>
+          {h.family_size ? (
+            <div className="card mb-3">
+              <FamilyProgress added={h.members.length} total={h.family_size} />
+              {h.owner && h.members.length < h.family_size && (
+                <WhatsAppButton mobile={h.owner.mobile} label="Remind on WhatsApp" className="mt-3"
+                  text={`Hello ${h.owner.full_name}, this is the ${APP_NAME} committee. You told us ${h.family_size} people live in your family, but ${h.members.length} ${h.members.length === 1 ? "is" : "are"} added so far. Please open the app, go to My family and add the rest. Thank you.`} />
+              )}
+            </div>
+          ) : <p className="card mb-3 text-sm text-slate-500">Family size not given yet.</p>}
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold">Family members ({h.members.length})</h2>
             <Link href={`/admin/households/${h.id}/members/new`} className="btn-primary btn-sm">

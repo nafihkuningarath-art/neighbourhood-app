@@ -37,6 +37,12 @@ export function HouseFields({ v, household }: { v: (name: string, fallback?: str
         )}
       </div>
       <div>
+        <label className="label" htmlFor="family_size">How many people live in your family?</label>
+        <input id="family_size" name="family_size" type="number" inputMode="numeric" required min={1} max={20} step={1}
+          className="input" defaultValue={v("family_size", household?.family_size?.toString())} placeholder="e.g. 5" />
+        <p className="mt-1 text-xs text-slate-500">Count everyone at home: yourself, spouse, children, parents. You can change it later.</p>
+      </div>
+      <div>
         <label className="label" htmlFor="address">Address / landmark (optional)</label>
         <textarea id="address" name="address" rows={2} maxLength={200} className="input"
           defaultValue={v("address", household?.address)} placeholder="Street, landmark" />

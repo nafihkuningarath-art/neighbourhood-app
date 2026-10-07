@@ -1872,3 +1872,17 @@ grant execute on function
   public.sys_recovery_emails(uuid), public.sys_recovery_email_add(uuid, text, boolean),
   public.sys_recovery_email_drop(uuid, text), public.sys_recovery_email_set(uuid, text), public.sys_recovery_email_get(uuid)
   to service_role;
+
+
+-- =====================================================================
+--  17. Family size (how many people live in the family) — same as migrations/015_family_size.sql
+-- =====================================================================
+alter table public.households add column if not exists family_size smallint;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'households_family_size_check') then
+    alter table public.households
+      add constraint households_family_size_check check (family_size is null or family_size between 1 and 20);
+  end if;
+end $$;
