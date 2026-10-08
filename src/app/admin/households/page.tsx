@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Houses" };
 
 type Row = Household & {
   owner: { full_name: string; mobile: string } | null;
-  members: { full_name: string; mobile: string | null }[];
+  members: { full_name: string; mobile: string | null; person_code: string }[];
 };
 
 export default async function Households({ searchParams }: PageProps<"/admin/households">) {
@@ -22,7 +22,7 @@ export default async function Households({ searchParams }: PageProps<"/admin/hou
   const onlyIncomplete = sp.f === "incomplete";
   const { data } = await supabase
     .from("households")
-    .select("*, owner:profiles(full_name, mobile), members(full_name, mobile)")
+    .select("*, owner:profiles(full_name, mobile), members(full_name, mobile, person_code)")
     .order("house_name")
     .returns<Row[]>();
 
@@ -30,7 +30,7 @@ export default async function Households({ searchParams }: PageProps<"/admin/hou
   const incompleteCount = (data ?? []).filter(isIncomplete).length;
   const rows = (data ?? []).filter((h) => (!onlyIncomplete || isIncomplete(h)) &&
     matches(q, [h.house_name, h.house_number, h.family_code, h.address, h.local_area, h.extra_contact,
-      h.owner?.full_name, h.owner?.mobile, ...h.members.flatMap((m) => [m.full_name, m.mobile])]),
+      h.owner?.full_name, h.owner?.mobile, ...h.members.flatMap((m) => [m.full_name, m.mobile, m.person_code])]),
   );
 
   return (
