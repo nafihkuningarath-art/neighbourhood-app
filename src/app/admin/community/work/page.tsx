@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Phone, Plane, Search } from "lucide-react";
+import { Phone, Plane, Search, UserRound } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { COUNTRIES, countryByIso } from "@/lib/countries";
 import { ageFrom, showMobile, showWork } from "@/lib/format";
@@ -91,7 +91,7 @@ export default async function WorkDirectory({ searchParams }: PageProps<"/admin/
               <li key={m.id} className="flex items-start gap-3 px-4 py-3">
                 {url
                   ? <img src={url} alt="" className="size-11 shrink-0 rounded-full object-cover" /> // eslint-disable-line @next/next/no-img-element
-                  : <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800">{m.full_name.charAt(0)}</span>}
+                  : <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-300 ring-1 ring-slate-200"><UserRound className="size-6" /></span>}
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">{m.full_name} <span className="font-mono text-xs text-brand-700">{m.person_code}</span></p>
                   <p className="text-sm text-slate-600">{showWork(m)}</p>

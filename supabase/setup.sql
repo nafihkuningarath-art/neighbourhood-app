@@ -1985,3 +1985,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.sys_face_twins(uuid) from public, anon, authenticated;
 grant execute on function public.sys_face_twins(uuid) to service_role;
+
+-- ===== 20) Allow saving the family size (migration 018) =====
+grant insert (family_size) on public.households to authenticated;
+grant update (family_size) on public.households to authenticated;

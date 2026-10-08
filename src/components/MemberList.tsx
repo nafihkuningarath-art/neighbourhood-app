@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, UserRound } from "lucide-react";
 import { ageFrom, showMobile, showWork } from "@/lib/format";
 import type { Member } from "@/lib/types";
 
@@ -20,8 +20,8 @@ export function MemberList({ members, hrefBase, photos = {} }: { members: Member
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={url} alt="" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
               ) : (
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-100 font-semibold text-brand-800">
-                  {m.full_name.charAt(0).toUpperCase()}
+                <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-300 ring-1 ring-slate-200">
+                  <UserRound className="size-6" />
                 </span>
               )}
               <div className="min-w-0 flex-1">

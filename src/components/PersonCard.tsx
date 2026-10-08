@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react";
+import { Phone, UserRound } from "lucide-react";
 import { ageFrom, showMobile, showWork } from "@/lib/format";
 import type { Member } from "@/lib/types";
 
@@ -16,7 +16,7 @@ export function PersonCard({ m, photoUrl, children }: {
           <img src={photoUrl} alt={m.full_name} className="h-20 w-16 rounded-2xl object-cover ring-1 ring-slate-200" />
         </a>
       ) : (
-        <span className="flex h-20 w-16 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-center text-[10px] font-semibold text-accent-700 ring-1 ring-accent-200">Photo not added</span>
+        <span aria-hidden className="flex h-20 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-300 ring-1 ring-slate-200"><UserRound className="size-9" /></span>
       )}
       <div className="min-w-0 flex-1 text-sm">
         <p className="flex flex-wrap items-center gap-1.5 text-base font-semibold">
