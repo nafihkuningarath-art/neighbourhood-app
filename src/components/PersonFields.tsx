@@ -37,6 +37,7 @@ type Props = {
   member?: Member | null;
   relationLabel?: string;
   photoUrl?: string | null;   // saved face photo link
+  photoRequired?: boolean;    // true only for the person who registers; family members' photos are optional
   cities?: string[];          // (not used any more: the city search has its own list)
   extras?: React.ReactNode;   // anything else to show at the end (mobile, volunteer...)
   showNames?: boolean;        // first + last name fields (registration asks them on the first step instead)
@@ -70,7 +71,7 @@ export function NameFields({ v, member }: { v: Props["v"]; member?: Member | nul
  * One person's details: relation, gender, date of birth, blood group, face photo (everyone),
  * and for 18+: work (not working / India / abroad + city). No ID documents are asked for.
  */
-export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, extras, showNames = true }: Props) {
+export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, photoRequired = false, extras, showNames = true }: Props) {
   const saved = splitDob(member?.date_of_birth);
   const [day, setDay] = useState(v("dob_day", saved.day));
   const [month, setMonth] = useState(v("dob_month", saved.month));
@@ -122,14 +123,16 @@ export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, 
         </div>
         {age !== null && (
           <p className="mt-1 text-xs text-slate-500">
-            {age} years old · {adult ? "photo and work place needed" : "only a photo is needed"}
+            {age} years old{adult ? " · work place can be added below" : ""}
           </p>
         )}
       </fieldset>
 
-      <PhotoPicker name="photo_file" label="Photo (face inside the oval)" savedUrl={photoUrl}
-        required
-        hint="Take a selfie: fit the face in the oval until it turns green. Gallery photos are checked for a clear face too." />
+      <PhotoPicker name="photo_file" label={photoRequired ? "Photo (face inside the oval)" : "Photo (optional)"} savedUrl={photoUrl}
+        required={photoRequired}
+        hint={photoRequired
+          ? "Take a selfie: fit the face in the oval until it turns green. Gallery photos are checked for a clear face too."
+          : "Optional. Add a photo only if this person is happy to. Take a selfie or choose from the gallery."} />
 
       <div>
         <label className="label" htmlFor="blood_group">Blood group (optional)</label>

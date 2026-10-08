@@ -21,7 +21,7 @@ export default async function ResidentHome() {
   ]);
 
   const members = house?.members ?? [];
-  const needDetails = members.filter((m) => { const x = missingFor(m); return x.photo || x.dob; }).length;
+  const needDetails = members.filter((m) => { const x = missingFor(m); return x.dob; }).length;
 
   return (
     <div className="page-enter space-y-5">

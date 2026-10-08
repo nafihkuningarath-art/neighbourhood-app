@@ -84,7 +84,7 @@ export async function saveMember(_: FormState, fd: FormData): Promise<FormState>
     if (!data) return fail(fd, "You are not allowed to change this member.");
     existing = data;
   }
-  if (!files.photo && !existing?.photo_path) return fail(fd, "Please add a clear photo of this person.");
+  // A photo is optional for family members (only the person who registers must add one, at registration)
 
   // While waiting: no more people than the family size they gave
   if (waiting && !existing) {

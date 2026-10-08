@@ -139,7 +139,7 @@ export function RegisterForm({ mode = "register", cities = [] }: {
 
       <div data-step="1" hidden={step !== 1} className="animate-rise">
         <p className="mb-4 text-sm text-slate-600">Your own details. You can add your family members after approval.</p>
-        <PersonFields v={(n, f) => (n === "relation" ? "Head of family" : v(n, f))} relationLabel="You are the… (in your family)" cities={cities}
+        <PersonFields photoRequired v={(n, f) => (n === "relation" ? "Head of family" : v(n, f))} relationLabel="You are the… (in your family)" cities={cities}
           showNames={mode === "complete"} />
       </div>
 
