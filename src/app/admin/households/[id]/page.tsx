@@ -6,7 +6,8 @@ import { requireAdmin } from "@/lib/auth";
 import { showMobile } from "@/lib/format";
 import { UUID_RE } from "@/lib/validate";
 import type { Household, Member } from "@/lib/types";
-import { deleteHousehold } from "@/app/actions/admin";
+import { deleteHousehold, removeMemberPhoto } from "@/app/actions/admin";
+import { RemovePhotoButton } from "@/components/RemovePhotoButton";
 import { ConfirmDelete } from "@/components/ActionButton";
 import { HouseholdForm } from "@/components/HouseholdForm";
 import { PersonCard } from "@/components/PersonCard";
@@ -76,6 +77,9 @@ export default async function AdminHousehold({ params }: PageProps<"/admin/house
                 <li key={m.id} className="card">
                   <PersonCard m={m} photoUrl={m.photo_path ? photos[m.photo_path] : undefined}>
                     <Link href={`/admin/households/${h.id}/members/${m.id}`} className="mt-2 inline-block font-semibold text-brand-700">Edit →</Link>
+                    {m.photo_path && !(m.mobile && m.mobile === h.owner?.mobile) && (
+                      <RemovePhotoButton action={removeMemberPhoto} memberId={m.id} />
+                    )}
                   </PersonCard>
                 </li>
               ))}

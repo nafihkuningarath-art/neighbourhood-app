@@ -65,6 +65,11 @@ async function signPaths(list: (string | null)[]): Promise<Record<string, string
   }
 }
 
+/** Removes one photo file from storage (a failure here never blocks the caller) */
+export async function removePhotoFile(path: string) {
+  try { await createAdminClient().storage.from(BUCKET).remove([path]); } catch { /* ignore */ }
+}
+
 /** Removes a family's photo files (when a house is deleted) */
 export async function removeHouseFiles(householdId: string) {
   try {

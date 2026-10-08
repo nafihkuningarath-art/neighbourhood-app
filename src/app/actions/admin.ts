@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { removeHouseFiles } from "@/lib/people-files";
+import { removeHouseFiles, removePhotoFile } from "@/lib/people-files";
 import { sendPush } from "@/lib/push";
 import { alertOwner, isOwner } from "@/lib/owner";
 import { text, UUID_RE, fail } from "@/lib/validate";
@@ -139,4 +139,30 @@ export async function deleteHousehold(_: FormState, fd: FormData): Promise<FormS
   after(() => removeHouseFiles(id));
   refresh();
   redirect("/admin/households");
+}
+
+/**
+ * Admin removes the photo of a family member. Not allowed for the person who registered
+ * (their photo is compulsory). The face print is removed too.
+ */
+export async function removeMemberPhoto(_: FormState, fd: FormData): Promise<FormState> {
+  const { supabase } = await requireAdmin();
+  const memberId = String(fd.get("member_id") ?? "");
+  if (!UUID_RE.test(memberId)) return fail(fd, "Member not found.");
+  const admin = createAdminClient();
+  const { data: m } = await admin.from("members").select("id, household_id, mobile, photo_path").eq("id", memberId).maybeSingle();
+  if (!m) return fail(fd, "Member not found.");
+  const { data: house } = await admin.from("households").select("owner:profiles(mobile)").eq("id", m.household_id).maybeSingle();
+  const owner = (Array.isArray(house?.owner) ? house?.owner[0] : house?.owner) as { mobile: string } | null | undefined;
+  if (!owner || (m.mobile && m.mobile === owner.mobile))
+    return fail(fd, "The photo of the person who registered can't be removed.");
+  if (!m.photo_path) return fail(fd, "This person has no photo.");
+  const { error } = await admin.from("members").update({ photo_path: null }).eq("id", m.id);
+  if (error) return fail(fd, "Could not remove the photo. Please try again.");
+  await admin.from("member_face_prints").delete().eq("member_id", m.id);
+  after(() => removePhotoFile(m.photo_path as string));
+  await supabase.rpc("log_admin_action", { p_action: "remove_member_photo", p_record: m.id });
+  revalidatePath("/admin", "layout");
+  revalidatePath("/home", "layout");
+  return { ok: "Photo removed." };
 }
