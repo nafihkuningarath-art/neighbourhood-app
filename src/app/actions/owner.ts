@@ -92,12 +92,32 @@ export async function setExportPassword(_: FormState, fd: FormData): Promise<For
   return { ok: off ? "Excel downloads turned off for admins." : "Export password saved. Give it only to the admins who need it." };
 }
 
+/** Owner: download Excel without a password (opens in Google Sheets) or go back to the locked file */
+export async function setExportPlain(_: FormState, fd: FormData): Promise<FormState> {
+  const { user } = await requireOwner();
+  const on = fd.get("on") === "true";
+  const { data } = await createAdminClient().rpc("sys_set_export_plain", { p_owner: user.id, p_on: on });
+  if (data !== "ok") return { error: "Could not save." };
+  refresh();
+  return { ok: on
+    ? "Password is off. Admins can now download a plain Excel file that opens in Google Sheets."
+    : "Password is back on. Downloads need the export password again (if none is set, downloads are off)." };
+}
+
 export async function revokeAllInvites(): Promise<FormState> {
   const { user } = await requireOwner();
   const { data, error } = await createAdminClient().rpc("sys_revoke_all_invites", { p_owner: user.id });
   if (error) return { error: "Could not cancel." };
   refresh();
   return { ok: `${data ?? 0} unused codes cancelled.` };
+}
+
+export async function unlockExport(): Promise<FormState> {
+  const { user } = await requireOwner();
+  const { data, error } = await createAdminClient().rpc("sys_unlock_export", { p_owner: user.id });
+  if (error || data === -1) return { error: "Could not unlock." };
+  refresh();
+  return { ok: "Excel downloads unlocked for everyone." };
 }
 
 /** Shared registration code for the first big sign-up. A NEW random code each time it's turned on. */

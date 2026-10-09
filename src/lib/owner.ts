@@ -20,6 +20,7 @@ export type OwnerState = {
   has_passcode: boolean;
   locked: boolean;
   export_password_set: boolean;
+  export_plain: boolean;
   maintenance: boolean;
 };
 

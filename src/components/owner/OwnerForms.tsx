@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { KeyRound, Lock, RefreshCw, ShieldCheck, Users } from "lucide-react";
-import { changePasscode, setExportPassword, setupPasscode, sharedCodeOff, sharedCodeOn, unlockOwner } from "@/app/actions/owner";
+import { changePasscode, setExportPassword, setExportPlain, setupPasscode, sharedCodeOff, sharedCodeOn, unlockOwner } from "@/app/actions/owner";
 import { FormMessage } from "../FormMessage";
 import { PasswordInput } from "../PasswordInput";
 
@@ -55,10 +55,19 @@ export function ChangePasscodeForm() {
   );
 }
 
-export function ExportPasswordForm({ isSet }: { isSet: boolean }) {
+export function ExportPasswordForm({ isSet, isPlain }: { isSet: boolean; isPlain: boolean }) {
   const [state, action, pending] = useActionState(setExportPassword, undefined);
+  const [plainState, plainAction, plainPending] = useActionState(setExportPlain, undefined);
   return (
     <div className="space-y-3">
+      <form action={plainAction} className="space-y-1.5">
+        <input type="hidden" name="on" value={isPlain ? "false" : "true"} />
+        <button disabled={plainPending} className={isPlain ? "btn-secondary w-full" : "btn-primary w-full"}>
+          {plainPending ? "Saving…" : isPlain ? "Turn the password back on" : "Turn the password OFF (plain file for Google Sheets)"}
+        </button>
+        {!isPlain && <p className="text-xs text-slate-500">Anyone who is an admin can then download everyone&apos;s details with one tap. Every download is still logged and you get an alert.</p>}
+        <FormMessage state={plainState} />
+      </form>
       <form action={action} className="space-y-3">
         <PasswordInput name="password" placeholder={isSet ? "New export password" : "Export password (8+ characters)"} autoComplete="new-password" required minLength={8} aria-label="Export password" />
         <PasswordInput name="confirm" placeholder="Type it again" autoComplete="new-password" required minLength={8} aria-label="Export password again" />

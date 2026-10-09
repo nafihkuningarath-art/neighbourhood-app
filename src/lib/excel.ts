@@ -10,7 +10,7 @@ export type SheetData = { name: string; header: string[]; rows: (string | number
  * and nothing in the file can run as a formula.
  * Row 1 of every sheet says who downloaded it and when.
  */
-export async function lockedWorkbook(sheets: SheetData[], watermark: string, password: string) {
+export async function lockedWorkbook(sheets: SheetData[], watermark: string, password: string | null) {
   const wb = await XlsxPopulate.fromBlankAsync();
   sheets.forEach((s, index) => {
     const sheet = index === 0 ? wb.sheet(0).name(s.name) : wb.addSheet(s.name);
@@ -23,7 +23,8 @@ export async function lockedWorkbook(sheets: SheetData[], watermark: string, pas
     s.header.forEach((h, i) => sheet.column(i + 1).width(s.widths?.[i] ?? Math.min(40, Math.max(12, h.length + 4))));
     try { sheet.freezePanes(0, 3); } catch { /* older Excel viewers */ }
   });
-  return wb.outputAsync({ password });
+  // password = locked file (Microsoft Excel only). null = plain file (also opens in Google Sheets)
+  return password ? wb.outputAsync({ password }) : wb.outputAsync();
 }
 
 export function stamp(name: string, mobile: string) {

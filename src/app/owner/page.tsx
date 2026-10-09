@@ -8,7 +8,7 @@ import { auditLabel } from "@/lib/audit";
 import { nowMs, showDateTime, showMobile } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import {
-  lockAccount, lockConsole, makeAdmin, removeAdmin, revokeAllInvites, setMaintenance, unlockAccount,
+  lockAccount, lockConsole, makeAdmin, removeAdmin, revokeAllInvites, setMaintenance, unlockExport, unlockAccount,
 } from "@/app/actions/owner";
 import { ActionButton } from "@/components/ActionButton";
 import { LogoMark } from "@/components/Brand";
@@ -23,7 +23,7 @@ const DANGER = new Set(["export_data", "set_role_admin", "set_role_resident", "d
 const OWNER_LABELS: Record<string, string> = {
   console_opened: "Opened the console", passcode_set: "Set the passcode", passcode_changed: "Changed the passcode",
   wrong_passcode: "⚠️ Wrong passcode typed", export_password_set: "Set the export password",
-  export_turned_off: "Turned off downloads", app_closed: "Closed the app", app_opened: "Opened the app",
+  export_turned_off: "Turned off downloads", export_plain_on: "Turned the Excel password off (plain file)", export_plain_off: "Turned the Excel password back on", export_unlocked: "Unlocked Excel downloads", app_closed: "Closed the app", app_opened: "Opened the app",
   invites_cancelled: "Cancelled unused invite codes", account_locked: "Locked an account",
   account_unlocked: "Unlocked an account", shared_code_on: "Turned on the shared code", shared_code_off: "Turned off the shared code", admin_removed: "Removed admin rights", admin_added: "Made someone an admin", backup_downloaded: "Downloaded full backup",
 };
@@ -160,11 +160,17 @@ export default async function OwnerConsole({ searchParams }: PageProps<"/owner">
         <section className="card">
           <h2 className="flex items-center gap-2 font-semibold"><FileLock2 className="size-5 text-brand-700" /> Excel downloads</h2>
           <p className="mt-1 mb-3 text-sm text-slate-600">
-            {state.export_password_set
-              ? "On. Admins need the export password, and the file only opens with it. You get an alert on every download."
-              : "Off. Set a password to let admins download the locked Excel file."}
+            {state.export_plain
+              ? "Password OFF. Admins can download a plain Excel file with no password. It opens in Google Sheets and Excel. You get an alert on every download."
+              : state.export_password_set
+                ? "Password ON. Admins need the export password, and the file opens only in Microsoft Excel (Google Sheets cannot open locked files). You get an alert on every download."
+                : "Downloads OFF. Set a password, or turn the password off to allow plain downloads."}
           </p>
-          <ExportPasswordForm isSet={state.export_password_set} />
+          <ExportPasswordForm isSet={state.export_password_set} isPlain={state.export_plain} />
+          <p className="mt-4 mb-2 text-sm text-slate-600">
+            Wrong password 5 times locks an admin for 5 minutes, 5 more times for 10 minutes, and after 5 more only you can open it again here.
+          </p>
+          <ActionButton action={unlockExport} fields={{}} label="Unlock Excel downloads (all admins)" className="btn-secondary w-full" />
         </section>
       </div>
 
