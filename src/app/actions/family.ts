@@ -8,6 +8,7 @@ import { mobileTakenMessage, nameTakenMessage, optionalText, readHousehold, read
 import type { FormState, Member } from "@/lib/types";
 import { readPeopleFiles, savePeopleFiles } from "@/lib/people-files";
 import { readFaceVec, saveFacePrint } from "@/lib/face-prints";
+import { syncProfileName } from "@/lib/name-sync";
 
 function uuidOrNull(fd: FormData, key: string) {
   const v = optionalText(fd, key, 40);
@@ -115,6 +116,8 @@ export async function saveMember(_: FormState, fd: FormData): Promise<FormState>
   const up = await savePeopleFiles(saved, files);
   if ("error" in up) return fail(fd, up.error ?? "Could not save the photo.");
   if (files.photo) await saveFacePrint(saved.id, readFaceVec(fd));
+  // the same person as a login account? keep the name the same there too
+  if (existing && saved.full_name !== existing.full_name) await syncProfileName(saved.mobile, saved.full_name);
 
   revalidatePath("/home", "layout");
   revalidatePath("/admin", "layout");

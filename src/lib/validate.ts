@@ -1,5 +1,5 @@
 import { countryByIso } from "./countries";
-import { ADULT_AGE, BLOOD_GROUPS, GENDERS, RELATIONS, WARDS, WORK_STATUSES, type WorkStatus } from "./types";
+import { ADULT_AGE, BLOOD_GROUPS, GENDERS, HEALTH_STATUSES, MARITAL_STATUSES, RELATIONS, WARDS, WORK_STATUSES, type WorkStatus } from "./types";
 import { APP_NAME } from "@/lib/config";
 
 export const MOBILE_ERROR = "Please enter a correct mobile number for the selected country.";
@@ -96,6 +96,8 @@ export type MemberInput = {
   occupation: string | null;
   notes: string | null;
   blood_group: string | null;
+  marital_status: string | null;
+  health_status: string | null;
   is_volunteer: boolean;
   volunteer_skills: string | null;
   work_status: WorkStatus | null;
@@ -152,6 +154,12 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string; 
   const blood_group = optionalText(fd, "blood_group", 3);
   if (blood_group && !(BLOOD_GROUPS as readonly string[]).includes(blood_group))
     return { error: "Please choose a blood group from the list." };
+  const marital_status = optionalText(fd, "marital_status", 12);
+  if (marital_status && !(MARITAL_STATUSES as readonly string[]).includes(marital_status))
+    return { error: "Please choose the marital status from the list." };
+  const health_status = optionalText(fd, "health_status", 20);
+  if (health_status && !(HEALTH_STATUSES as readonly string[]).includes(health_status))
+    return { error: "Please choose the health status from the list." };
   const is_volunteer = fd.get("is_volunteer") === "on";
 
   // Work (18+)
@@ -177,6 +185,8 @@ export function readMember(fd: FormData): { data?: MemberInput; error?: string; 
     adult,
     data: {
       blood_group,
+      marital_status,
+      health_status,
       is_volunteer,
       volunteer_skills: is_volunteer ? optionalText(fd, "volunteer_skills", 120) : null,
       full_name,

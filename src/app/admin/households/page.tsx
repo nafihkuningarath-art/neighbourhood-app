@@ -53,13 +53,11 @@ export default async function Households({ searchParams }: PageProps<"/admin/hou
           {rows.map((h) => (
             <li key={h.id}>
               <Link href={`/admin/households/${h.id}`} prefetch={false} className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50">
-                <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-brand-100 px-2 text-sm font-bold text-brand-800">
-                  {h.house_number ?? "—"}
+                <span className="flex min-h-10 min-w-[4.25rem] shrink-0 items-center justify-center rounded-xl bg-brand-100 px-2 py-1 text-center text-[11px] font-bold leading-tight text-brand-800">
+                  {h.family_code ?? "—"}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{h.house_name}
-                    {h.family_code && <span className="ml-2 text-xs font-semibold text-accent-700">{h.family_code}</span>}
-                  </p>
+                  <p className="truncate font-medium">{h.house_name}</p>
                   <p className="truncate text-sm text-slate-500">
                     {h.owner?.full_name} · {showMobile(h.owner?.mobile)} · {h.members.length}{h.family_size ? `/${h.family_size}` : ""} members
                   </p>

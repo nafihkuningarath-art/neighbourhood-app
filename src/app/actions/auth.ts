@@ -9,6 +9,7 @@ import { readRegistrationDetails, saveRegistrationDetails } from "@/lib/registra
 import { createAdminClient } from "@/lib/supabase/admin";
 import { addRecoveryEmail, emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
 import { APP_NAME } from "@/lib/config";
+import { syncMemberNames } from "@/lib/name-sync";
 import { checkPassword, mobileToLoginEmail, nameTakenMessage, nameTakenText, readMobile, readName, MOBILE_ERROR, text, fail } from "@/lib/validate";
 import type { FormState, Profile } from "@/lib/types";
 
@@ -166,6 +167,9 @@ export async function updateMyName(_: FormState, fd: FormData): Promise<FormStat
   }
   const { error } = await supabase.from("profiles").update({ full_name: name.full_name }).eq("id", user.id);
   if (error) return fail(fd, "Could not save. Please try again.");
+  // the same person may also be a family member in another house: update that record too
+  await syncMemberNames(me?.mobile, name);
   revalidatePath("/home", "layout");
+  revalidatePath("/admin", "layout");
   return { ok: "Name updated." };
 }

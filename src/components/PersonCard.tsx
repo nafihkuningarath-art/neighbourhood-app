@@ -1,6 +1,6 @@
 import { Phone, UserRound } from "lucide-react";
 import { ageFrom, showMobile, showWork } from "@/lib/format";
-import type { Member } from "@/lib/types";
+import { HEALTH_LABEL, MARITAL_LABEL, type Member } from "@/lib/types";
 
 /** One person, as the committee sees them: photo, PJ code, age, work. */
 export function PersonCard({ m, photoUrl, children }: {
@@ -27,6 +27,11 @@ export function PersonCard({ m, photoUrl, children }: {
         </p>
         {m.mobile && <a href={`tel:+${m.mobile}`} className="inline-flex items-center gap-1 text-brand-700"><Phone className="size-3.5" /> {showMobile(m.mobile)}</a>}
         {work && <p className="text-slate-600">{work}</p>}
+        {(m.marital_status || m.health_status) && (
+          <p className="text-slate-600">
+            {[m.marital_status ? MARITAL_LABEL[m.marital_status] : null, m.health_status ? HEALTH_LABEL[m.health_status] : null].filter(Boolean).join(" · ")}
+          </p>
+        )}
         {children}
       </div>
     </div>

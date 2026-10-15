@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Briefcase } from "lucide-react";
 import {
-  ADULT_AGE, BLOOD_GROUPS, GENDERS, RELATIONS, WORK_LABEL, WORK_STATUSES,
+  ADULT_AGE, BLOOD_GROUPS, GENDERS, HEALTH_LABEL, HEALTH_STATUSES, MARITAL_LABEL, MARITAL_STATUSES, RELATIONS, WORK_LABEL, WORK_STATUSES,
   type Member, type WorkStatus,
 } from "@/lib/types";
 import { CityPicker } from "./CityPicker";
@@ -140,6 +140,23 @@ export function PersonFields({ v, member, relationLabel = "Relation", photoUrl, 
           <option value="">Don&apos;t know / skip</option>
           {BLOOD_GROUPS.map((b) => <option key={b}>{b}</option>)}
         </select>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div>
+          <label className="label" htmlFor="marital_status">Marital status (optional)</label>
+          <select id="marital_status" name="marital_status" className="input" defaultValue={v("marital_status", member?.marital_status)}>
+            <option value="">Skip</option>
+            {MARITAL_STATUSES.map((s) => <option key={s} value={s}>{MARITAL_LABEL[s]}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="label" htmlFor="health_status">Health status (optional)</label>
+          <select id="health_status" name="health_status" className="input" defaultValue={v("health_status", member?.health_status)}>
+            <option value="">Skip</option>
+            {HEALTH_STATUSES.map((s) => <option key={s} value={s}>{HEALTH_LABEL[s]}</option>)}
+          </select>
+        </div>
       </div>
 
       {adult && (

@@ -41,6 +41,8 @@ export type Member = {
   occupation: string | null;
   notes: string | null;
   blood_group: BloodGroup | null;
+  marital_status: MaritalStatus | null;
+  health_status: HealthStatus | null;
   is_volunteer: boolean;
   volunteer_skills: string | null;
   person_code: string;
@@ -69,6 +71,24 @@ export const ADULT_AGE = 18;
 
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+
+export const MARITAL_STATUSES = ["unmarried", "married", "widowed", "divorced", "separated"] as const;
+export type MaritalStatus = (typeof MARITAL_STATUSES)[number];
+export const MARITAL_LABEL: Record<MaritalStatus, string> = {
+  unmarried: "Unmarried", married: "Married", widowed: "Widowed", divorced: "Divorced", separated: "Separated",
+};
+
+export const HEALTH_STATUSES = [
+  "healthy", "diabetes", "blood_pressure", "heart", "asthma", "kidney", "cancer", "thyroid",
+  "joint", "vision_hearing", "disability", "mental", "bedridden", "other",
+] as const;
+export type HealthStatus = (typeof HEALTH_STATUSES)[number];
+export const HEALTH_LABEL: Record<HealthStatus, string> = {
+  healthy: "No health problems", diabetes: "Diabetes (sugar)", blood_pressure: "High blood pressure", heart: "Heart disease",
+  asthma: "Asthma / breathing problem", kidney: "Kidney disease", cancer: "Cancer", thyroid: "Thyroid problem",
+  joint: "Joint / bone problem", vision_hearing: "Vision / hearing problem", disability: "Physical disability",
+  mental: "Mental health condition", bedridden: "Bedridden / needs full-time care", other: "Other long-term illness",
+};
 
 export const POST_KINDS = ["news", "announcement", "urgent", "blood"] as const;
 export type PostKind = (typeof POST_KINDS)[number];
