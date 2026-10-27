@@ -6,9 +6,11 @@ import { APP_NAME } from "@/lib/config";
 import { LogoMark } from "@/components/Brand";
 import { AdminNav } from "@/components/Nav";
 import { IdleLogout } from "@/components/IdleLogout";
+import { SahaiChat } from "@/components/sahai/SahaiChat";
+import { firstName } from "@/lib/sahai/name";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const { supabase } = await requireAdmin();
+  const { supabase, profile } = await requireAdmin();
   const [{ count }, { count: openRequests }] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("complaints").select("id", { count: "exact", head: true }).eq("status", "open"),
@@ -39,6 +41,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       </header>
       <main className="mx-auto max-w-5xl px-4 pt-6 pb-32">{children}</main>
       <AdminNav pending={count ?? 0} openRequests={openRequests ?? 0} />
+      <SahaiChat mode="admin" name={firstName(profile.full_name)} withNav />
       <IdleLogout />
     </>
   );
