@@ -61,7 +61,8 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       try {
         for await (const t of streamReply(system, messages, req.signal)) controller.enqueue(enc.encode(t));
-      } catch {
+      } catch (e) {
+        console.error("sahai provider failed:", e instanceof Error ? e.message : "unknown");
         controller.enqueue(enc.encode("\n\n[[error]]"));
       } finally {
         try {

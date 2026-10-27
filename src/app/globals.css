@@ -278,3 +278,39 @@ a.card:active, button.card:active { transform: scale(0.985); }
   .sahai-bob, .sahai-breathe, .sahai-blink, .sahai-wave, .sahai-talk, .sahai-sprout, .sahai-dot-a, .sahai-dot-b, .sahai-dot-c,
   .sahai-float, .sahai-t1, .sahai-t2, .sahai-t3, .sahai-rise, .sahai-pop, .sahai-panel, .sahai-drift-a, .sahai-drift-b, .sahai-listen, .sahai-fab { animation: none; }
 }
+
+/* ---------- Resident home: moving glass look ---------- */
+.hg-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(160deg, #eef2dc 0%, #dfe9c4 45%, #cddcae 100%);
+}
+.hg-blob { position: absolute; border-radius: 9999px; }
+@keyframes hg-drift-a { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(40px, 60px) scale(1.15); } }
+@keyframes hg-drift-b { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(-50px, -40px) scale(1.2); } }
+.hg-drift-a { animation: hg-drift-a 14s ease-in-out infinite; }
+.hg-drift-b { animation: hg-drift-b 18s ease-in-out infinite; }
+
+.hg-glass {
+  background: rgb(255 255 255 / 0.45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 8px 30px rgb(60 80 30 / 0.13);
+  transition: transform 0.3s var(--ease-out-soft), box-shadow 0.3s var(--ease-out-soft), background-color 0.3s;
+}
+a.hg-glass:hover { transform: translateY(-2px); background: rgb(255 255 255 / 0.6); box-shadow: 0 14px 36px rgb(60 80 30 / 0.2); }
+a.hg-glass:active { transform: scale(0.98); }
+a.hg-glass:hover .hg-icon { transform: scale(1.1) rotate(-4deg); }
+.hg-icon { transition: transform 0.3s var(--ease-spring); }
+
+.hg-ring { stroke-dasharray: 138.2; stroke-dashoffset: 138.2; animation: hg-ring 1.4s 0.5s ease-out forwards; }
+@keyframes hg-ring { to { stroke-dashoffset: var(--off); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-drift-a, .hg-drift-b { animation: none; }
+  .hg-ring { animation: none; stroke-dashoffset: var(--off); }
+}

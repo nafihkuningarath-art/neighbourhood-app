@@ -36,7 +36,7 @@ const EVERY_MS = 4000;
  * The moving bar on the dashboards: shows one item at a time and slides to
  * the next one (towards the left) every 4 seconds. Stops while you touch it.
  */
-export function NewsTicker({ items, heading, allHref }: { items: TickerItem[]; heading: string; allHref: string }) {
+export function NewsTicker({ items, heading, allHref, glass = false }: { items: TickerItem[]; heading: string; allHref: string; glass?: boolean }) {
   const n = items.length;
   const [pos, setPos] = useState(0);          // 0..n  (n = a copy of the first item, for a smooth loop)
   const [animate, setAnimate] = useState(true);
@@ -88,7 +88,7 @@ export function NewsTicker({ items, heading, allHref }: { items: TickerItem[]; h
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPaused(false); }}
     >
       <div className="mb-2 flex items-center justify-between px-1">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+        <h2 className={`flex items-center gap-2 text-sm font-semibold ${glass ? "text-[#3d5220]" : "text-slate-700"}`}>
           <span className="relative flex size-2.5">
             <span className="absolute inline-flex size-full rounded-full bg-heart-600 animate-ping-soft" />
             <span className="relative inline-flex size-2.5 rounded-full bg-heart-600" />
@@ -125,7 +125,7 @@ export function NewsTicker({ items, heading, allHref }: { items: TickerItem[]; h
                 <Link
                   href={item.href}
                   tabIndex={hidden ? -1 : 0}
-                  className={`flex h-[6.25rem] items-center gap-3 rounded-3xl border px-4 ${s.card}`}
+                  className={`flex h-[6.25rem] items-center gap-3 rounded-3xl border px-4 ${glass ? s.card.replace("bg-surface", "bg-white/50 backdrop-blur-xl").replace("border-slate-200/80", "border-white/70") : s.card}`}
                 >
                   <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${s.chip}`}>
                     <Icon className="size-5" />
