@@ -95,12 +95,25 @@ async function* gemini(system: string, messages: ChatMsg[], signal: AbortSignal)
       headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
       body,
     });
+  // Try the chosen model, then backups. Google's free servers are sometimes busy (503) or the name is unknown (404).
   const chosen = process.env.SAHAI_MODEL;
-  let res = await call(chosen || "gemini-flash-latest");
-  if (res.status === 404 && !chosen) {
-    const found = await pickGeminiModel(signal);
-    if (found) res = await call(found);
+  const tries = chosen ? [chosen] : ["gemini-flash-latest", "gemini-flash-lite-latest"];
+  let res: Response | null = null;
+  let found: string | null | undefined;
+  for (let i = 0; i < tries.length + 1; i++) {
+    let model = tries[i];
+    if (!model) {
+      if (chosen) break;
+      found = await pickGeminiModel(signal);
+      if (!found) break;
+      model = found;
+    }
+    res = await call(model);
+    if (res.ok) break;
+    if (![404, 429, 500, 503].includes(res.status)) break;
+    if (res.status === 503 || res.status === 429) await new Promise((r) => setTimeout(r, 700));
   }
+  if (!res) throw new Error("gemini no model");
   if (!res.ok) throw new Error(`gemini ${res.status}`);
   for await (const d of sseData(res)) {
     try {
