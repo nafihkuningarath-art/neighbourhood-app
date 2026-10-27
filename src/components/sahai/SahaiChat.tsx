@@ -279,7 +279,9 @@ export function SahaiChat({ mode, name, withNav = false }: { mode: SahaiMode; na
 
       {/* header */}
       <div className="glass relative m-3 mb-0 flex items-center gap-3 rounded-3xl px-3.5 py-2.5">
-        <SahaiMascot mood={shownMood} size={50} />
+        <div className="sahai-still">
+          <SahaiMascot mood="hello" size={46} />
+        </div>
         <div className="min-w-0 flex-1 leading-tight">
           <SahaiName className="text-xl" />
           <div className="text-xs font-semibold text-[#566b34]">Your PJ Care helper</div>
@@ -318,12 +320,17 @@ export function SahaiChat({ mode, name, withNav = false }: { mode: SahaiMode; na
           const p = parse(m.content, allowed);
           const typing = busy && i === lastIdx && !p.text;
           return (
-            <div key={i} className="sahai-rise glass max-w-[88%] rounded-[20px] rounded-bl-md px-3.5 py-2.5 text-[15px] font-semibold leading-snug text-[#26321a]">
+            <div key={i} className="sahai-rise flex items-end gap-2">
+              <div className={`shrink-0 transition-all ${i === lastIdx ? "" : "sahai-still"}`}>
+                <SahaiMascot mood={i === lastIdx ? shownMood : "hello"} size={i === lastIdx ? 56 : 34} />
+              </div>
+              <div className="glass max-w-[calc(100%-3.75rem)] min-w-0 rounded-[20px] rounded-bl-md px-3.5 py-2.5 text-[15px] font-semibold leading-snug text-[#26321a]">
               {typing ? (
-                <span className="flex gap-1.5 py-1.5" aria-label="Sahai is typing">
+                <span className="flex items-center gap-1.5 py-1.5" aria-label="Sahai is thinking">
                   <i className="sahai-t1 size-2 rounded-full bg-[#4f6b2a]" />
                   <i className="sahai-t2 size-2 rounded-full bg-[#4f6b2a]" />
                   <i className="sahai-t3 size-2 rounded-full bg-[#4f6b2a]" />
+                  <span className="ml-1 text-xs font-bold text-[#566b34]">thinking…</span>
                 </span>
               ) : (
                 <Body text={p.text} />
@@ -340,6 +347,7 @@ export function SahaiChat({ mode, name, withNav = false }: { mode: SahaiMode; na
               {!(busy && i === lastIdx) && p.unsure && (
                 <p className="mt-2 rounded-xl bg-white/60 px-2.5 py-1.5 text-xs font-bold text-[#8a3f1a]">I am not fully sure. Please ask a committee admin to be certain.</p>
               )}
+              </div>
             </div>
           );
         })}

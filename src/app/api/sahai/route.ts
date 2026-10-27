@@ -6,7 +6,7 @@ import { buildSystemPrompt } from "@/lib/sahai/knowledge";
 import { providerName, streamReply, type ChatMsg } from "@/lib/sahai/provider";
 import type { SahaiMode } from "@/lib/sahai/links";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const MAX_HISTORY = 12;
 const MAX_CHARS = 600;

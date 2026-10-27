@@ -314,3 +314,5 @@ a.hg-glass:hover .hg-icon { transform: scale(1.1) rotate(-4deg); }
   .hg-drift-a, .hg-drift-b { animation: none; }
   .hg-ring { animation: none; stroke-dashoffset: var(--off); }
 }
+
+.sahai-still, .sahai-still * { animation: none !important; }

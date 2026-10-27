@@ -83,15 +83,17 @@ async function pickGeminiModel(signal: AbortSignal): Promise<string | null> {
 }
 
 async function* gemini(system: string, messages: ChatMsg[], signal: AbortSignal): AsyncGenerator<string> {
-  const body = JSON.stringify({
-    systemInstruction: { parts: [{ text: system }] },
-    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-    generationConfig: { maxOutputTokens: 2000, temperature: 0.3 },
-  });
+  // "think" = switch off the slow hidden thinking so answers start fast
+  const bodyFor = (think: boolean) =>
+    JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+      generationConfig: { maxOutputTokens: 1200, temperature: 0.3, ...(think ? { thinkingConfig: { thinkingBudget: 0 } } : {}) },
+    });
   const url = (model: string) =>
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
 
-  // Try one model after another. If a model is busy, missing, or does not start answering within 9 seconds, go to the next one.
+  // Try one model after another. If a model is busy, missing, or does not start answering within 7 seconds, go to the next one.
   const chosen = process.env.SAHAI_MODEL;
   const models: (string | null)[] = chosen ? [chosen] : ["gemini-flash-latest", "gemini-flash-lite-latest", null];
   let lastStatus = 0;
@@ -102,15 +104,18 @@ async function* gemini(system: string, messages: ChatMsg[], signal: AbortSignal)
     const ctl = new AbortController();
     const onAbort = () => ctl.abort();
     signal.addEventListener("abort", onAbort);
-    const timer = setTimeout(() => ctl.abort(), 9000);
+    const timer = setTimeout(() => ctl.abort(), 7000);
     let started = false;
     try {
-      const res = await fetch(url(model), {
-        method: "POST",
-        signal: ctl.signal,
-        headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-        body,
-      });
+      const call = (think: boolean) =>
+        fetch(url(model), {
+          method: "POST",
+          signal: ctl.signal,
+          headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+          body: bodyFor(think),
+        });
+      let res = await call(true);
+      if (res.status === 400) res = await call(false); // this model does not accept the setting
       if (!res.ok) {
         lastStatus = res.status;
         continue;
