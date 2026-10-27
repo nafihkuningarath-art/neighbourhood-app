@@ -62,23 +62,50 @@ async function* anthropic(system: string, messages: ChatMsg[], signal: AbortSign
   }
 }
 
+/** Ask Google which flash models this key can use (used only if the default name is not found) */
+async function pickGeminiModel(signal: AbortSignal): Promise<string | null> {
+  try {
+    const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", {
+      signal,
+      headers: { "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as { models?: { name?: string; supportedGenerationMethods?: string[] }[] };
+    const names = (j.models ?? [])
+      .filter((m) => m.supportedGenerationMethods?.includes("generateContent") && m.name)
+      .map((m) => (m.name as string).replace(/^models\//, ""))
+      .filter((n) => /^gemini-[\d.]+-flash(-\d+)?$/.test(n));
+    names.sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+    return names[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 async function* gemini(system: string, messages: ChatMsg[], signal: AbortSignal): AsyncGenerator<string> {
-  const model = process.env.SAHAI_MODEL || "gemini-2.5-flash";
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
-    method: "POST",
-    signal,
-    headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: system }] },
-      contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: MAX_TOKENS, temperature: 0.3, thinkingConfig: { thinkingBudget: 0 } },
-    }),
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: system }] },
+    contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
+    generationConfig: { maxOutputTokens: 2000, temperature: 0.3 },
   });
+  const call = (model: string) =>
+    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
+      method: "POST",
+      signal,
+      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+      body,
+    });
+  const chosen = process.env.SAHAI_MODEL;
+  let res = await call(chosen || "gemini-flash-latest");
+  if (res.status === 404 && !chosen) {
+    const found = await pickGeminiModel(signal);
+    if (found) res = await call(found);
+  }
   if (!res.ok) throw new Error(`gemini ${res.status}`);
   for await (const d of sseData(res)) {
     try {
-      const j = JSON.parse(d) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      for (const p of j.candidates?.[0]?.content?.parts ?? []) if (p.text) yield p.text;
+      const j = JSON.parse(d) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      for (const p of j.candidates?.[0]?.content?.parts ?? []) if (p.text && !p.thought) yield p.text;
     } catch {
       /* ignore half lines */
     }
