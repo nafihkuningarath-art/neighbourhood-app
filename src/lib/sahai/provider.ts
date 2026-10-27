@@ -88,41 +88,61 @@ async function* gemini(system: string, messages: ChatMsg[], signal: AbortSignal)
     contents: messages.map((m) => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] })),
     generationConfig: { maxOutputTokens: 2000, temperature: 0.3 },
   });
-  const call = (model: string) =>
-    fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`, {
-      method: "POST",
-      signal,
-      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
-      body,
-    });
-  // Try the chosen model, then backups. Google's free servers are sometimes busy (503) or the name is unknown (404).
+  const url = (model: string) =>
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+
+  // Try one model after another. If a model is busy, missing, or does not start answering within 9 seconds, go to the next one.
   const chosen = process.env.SAHAI_MODEL;
-  const tries = chosen ? [chosen] : ["gemini-flash-latest", "gemini-flash-lite-latest"];
-  let res: Response | null = null;
-  let found: string | null | undefined;
-  for (let i = 0; i < tries.length + 1; i++) {
-    let model = tries[i];
-    if (!model) {
-      if (chosen) break;
-      found = await pickGeminiModel(signal);
-      if (!found) break;
-      model = found;
-    }
-    res = await call(model);
-    if (res.ok) break;
-    if (![404, 429, 500, 503].includes(res.status)) break;
-    if (res.status === 503 || res.status === 429) await new Promise((r) => setTimeout(r, 700));
-  }
-  if (!res) throw new Error("gemini no model");
-  if (!res.ok) throw new Error(`gemini ${res.status}`);
-  for await (const d of sseData(res)) {
+  const models: (string | null)[] = chosen ? [chosen] : ["gemini-flash-latest", "gemini-flash-lite-latest", null];
+  let lastStatus = 0;
+  for (const m of models) {
+    if (signal.aborted) return;
+    const model = m ?? (await pickGeminiModel(signal));
+    if (!model) break;
+    const ctl = new AbortController();
+    const onAbort = () => ctl.abort();
+    signal.addEventListener("abort", onAbort);
+    const timer = setTimeout(() => ctl.abort(), 9000);
+    let started = false;
     try {
-      const j = JSON.parse(d) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-      for (const p of j.candidates?.[0]?.content?.parts ?? []) if (p.text && !p.thought) yield p.text;
-    } catch {
-      /* ignore half lines */
+      const res = await fetch(url(model), {
+        method: "POST",
+        signal: ctl.signal,
+        headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY ?? "" },
+        body,
+      });
+      if (!res.ok) {
+        lastStatus = res.status;
+        continue;
+      }
+      for await (const d of sseData(res)) {
+        let j: { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+        try {
+          j = JSON.parse(d);
+        } catch {
+          continue; // half line
+        }
+        for (const part of j.candidates?.[0]?.content?.parts ?? []) {
+          if (part.text && !part.thought) {
+            if (!started) {
+              started = true;
+              clearTimeout(timer);
+            }
+            yield part.text;
+          }
+        }
+      }
+      if (started) return;
+      lastStatus = 204; // answered with nothing
+    } catch (e) {
+      if (started || signal.aborted) throw e;
+      lastStatus = lastStatus || 408; // too slow or network hiccup: try the next model
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", onAbort);
     }
   }
+  throw new Error(`gemini failed ${lastStatus}`);
 }
 
 export function streamReply(system: string, messages: ChatMsg[], signal: AbortSignal): AsyncGenerator<string> {
