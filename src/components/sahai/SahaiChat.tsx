@@ -26,7 +26,7 @@ function parse(content: string, allowed: string[]) {
 }
 
 function bold(line: string): ReactNode[] {
-  return line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part));
+  return line.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? <b key={i}>{part}</b> : part.replace(/\*/g, "")));
 }
 
 function Body({ text }: { text: string }) {
