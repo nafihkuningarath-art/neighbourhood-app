@@ -3,7 +3,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getMe, isApproved } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildSystemPrompt } from "@/lib/sahai/knowledge";
-import { providerName, streamReply, type ChatMsg } from "@/lib/sahai/provider";
+import { streamReply, type ChatMsg } from "@/lib/sahai/provider";
+import { faqAnswer } from "@/lib/sahai/faq";
 import type { SahaiMode } from "@/lib/sahai/links";
 
 export const maxDuration = 60;
@@ -22,7 +23,6 @@ export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
   if (!origin || new URL(origin).host !== req.nextUrl.host) return json("forbidden", 403);
   if (Number(req.headers.get("content-length") ?? 0) > 20000) return json("too_big", 413);
-  if (!providerName()) return json("not_ready", 503);
 
   // Who is asking is decided here, never trusted from the browser
   const { user, profile, open } = await getMe();
@@ -57,13 +57,20 @@ export async function POST(req: NextRequest) {
 
   const system = buildSystemPrompt(mode);
   const enc = new TextEncoder();
+  const question = messages[messages.length - 1].content;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let sent = false;
       try {
-        for await (const t of streamReply(system, messages, req.signal)) controller.enqueue(enc.encode(t));
+        for await (const t of streamReply(system, messages, req.signal)) {
+          sent = true;
+          controller.enqueue(enc.encode(t));
+        }
+        if (!sent) throw new Error("empty answer");
       } catch (e) {
         console.error("sahai provider failed:", e instanceof Error ? e.message : "unknown");
-        controller.enqueue(enc.encode("\n\n[[error]]"));
+        // No AI could answer: give the built-in answer so the person is never left with an error
+        controller.enqueue(enc.encode(sent ? "\n\n[[error]]" : faqAnswer(question, mode)));
       } finally {
         try {
           controller.close();
