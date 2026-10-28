@@ -383,3 +383,22 @@ a.hg-glass:hover .hg-icon { transform: scale(1.1) rotate(-4deg); }
   .wl-p, .wl-beat, .wl-glow, .wl-float { animation: none; }
   .wl-spark { display: none; }
 }
+
+/* Installed-app start: the logo builds itself on the same colour as the phone's own start screen */
+.splash-intro { display: none; }
+@media (display-mode: standalone) {
+  .splash-intro {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(160deg, #eef2dc 0%, #dfe9c4 45%, #cddcae 100%);
+    animation: splash-out 0.5s ease 3.4s forwards;
+  }
+}
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  .splash-intro { animation: splash-out 0.2s ease 0.8s forwards; }
+}

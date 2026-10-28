@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { APP_NAME, APP_SHORT_NAME } from "@/lib/config";
 import { RegisterSW } from "@/components/RegisterSW";
 import { GlassBackdrop } from "@/components/GlassBackdrop";
+import { SplashIntro } from "@/components/SplashIntro";
 import "./globals.css";
 
 // Plus Jakarta Sans (SIL Open Font License), stored in the app so it works offline too
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#E4EBCB",
+  themeColor: "#EEF2DC",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`h-full ${jakarta.variable}`}>
       <body className="min-h-full font-sans">
         <GlassBackdrop />
+        <SplashIntro />
         {children}
         <RegisterSW />
       </body>
