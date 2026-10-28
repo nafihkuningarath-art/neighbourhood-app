@@ -1,10 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Lock, ShieldCheck, UserCheck, Users } from "lucide-react";
 import { getMe, homeFor } from "@/lib/auth";
 import { InstallApp } from "@/components/InstallApp";
-import { LOGO_ALT } from "@/components/Brand";
+import { WelcomeLogo } from "@/components/WelcomeLogo";
 
 export default async function Welcome() {
   const { user, profile } = await getMe();
@@ -19,8 +18,8 @@ export default async function Welcome() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <h1 className="mx-auto flex w-64 animate-pop justify-center overflow-hidden rounded-[2rem] bg-white p-3 shadow-[0_24px_48px_-24px_rgb(91_107_58/0.45)] ring-1 ring-slate-200/70">
-        <Image src="/brand/logo-full.png" alt={LOGO_ALT} width={240} height={235} loading="eager" className="h-auto w-full" />
+      <h1 className="mx-auto w-full">
+        <WelcomeLogo />
       </h1>
       <p className="mt-4 text-center text-slate-600">
         A private, secure register of houses and families in our community, managed by the committee.

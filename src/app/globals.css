@@ -331,3 +331,55 @@ a.hg-glass:hover .hg-icon { transform: scale(1.1) rotate(-4deg); }
 }
 
 .sahai-still, .sahai-still * { animation: none !important; }
+
+/* ---------- Opening animation: the logo builds itself piece by piece ---------- */
+.wl-p {
+  position: absolute;
+  transform-origin: var(--o, 50% 50%);
+  will-change: transform, opacity;
+  animation: wl-in var(--d, 0.9s) var(--ease-spring) var(--t, 0s) both;
+}
+@keyframes wl-in {
+  from { opacity: 0; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)) scale(var(--s, 1)); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; }
+}
+/* the heart starts to beat once everything is in place */
+.wl-beat {
+  animation: wl-in var(--d, 0.9s) var(--ease-spring) var(--t, 0s) both, wl-beat 2.6s ease-in-out 3s infinite;
+}
+@keyframes wl-beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.07); } 24% { transform: scale(1); } 36% { transform: scale(1.05); } 50% { transform: scale(1); } }
+
+/* a soft glow instead of a white box */
+.wl-glow {
+  position: absolute;
+  left: 50%;
+  top: 33%;
+  width: 92%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(255 255 255 / 0.85) 0%, rgb(214 226 170 / 0.55) 45%, rgb(214 226 170 / 0) 72%);
+  animation: wl-glow-in 1.4s ease-out both, wl-glow 5s ease-in-out 1.4s infinite;
+}
+@keyframes wl-glow-in { from { opacity: 0; scale: 0.4; } to { opacity: 1; scale: 1; } }
+@keyframes wl-glow { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+/* gentle floating once built */
+.wl-float { animation: wl-float 6s ease-in-out 3.2s infinite; }
+@keyframes wl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+/* little stars that twinkle around the finished logo */
+.wl-spark {
+  position: absolute;
+  background: #f0b04d;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  animation: wl-twinkle 2.8s ease-in-out var(--t, 3s) infinite;
+}
+@keyframes wl-twinkle { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0); } 40% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(0.4) rotate(90deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-p, .wl-beat, .wl-glow, .wl-float { animation: none; }
+  .wl-spark { display: none; }
+}
