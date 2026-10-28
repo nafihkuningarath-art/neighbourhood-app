@@ -105,7 +105,7 @@ export function CityPicker({ scope, city: savedCity, country: savedCountry }: {
       </div>
 
       {open && options.length > 0 && (
-        <ul id={listId} role="listbox" className="mt-1 max-h-72 w-full overflow-auto rounded-2xl border border-slate-200 bg-surface py-1 shadow-lg animate-fade">
+        <ul id={listId} role="listbox" className="mt-1 max-h-72 w-full overflow-auto rounded-2xl border border-slate-200 bg-white py-1 shadow-lg animate-fade">
           {options.map((o, i) => {
             const c = countryByIso(o.iso);
             return (

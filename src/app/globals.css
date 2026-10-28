@@ -51,7 +51,7 @@
   --color-emerald-800: #3f5420;
 
   --color-oat: #f5f0e8;
-  --color-surface: #fffcf7;
+  --color-surface: rgb(255 255 255 / 0.62); /* glass white: boxes see the moving background through it */
 
   --font-sans: var(--font-jakarta), system-ui, -apple-system, "Segoe UI", Roboto, "Nirmala UI", "Noto Sans Malayalam", sans-serif;
 
@@ -111,14 +111,14 @@ body {
 /* ----------------------------- Building blocks ----------------------------- */
 
 @utility card {
-  @apply rounded-3xl border border-slate-200/80 bg-surface p-5;
-  box-shadow: 0 1px 2px rgb(42 38 30 / 0.04), 0 8px 24px -16px rgb(42 38 30 / 0.18);
+  @apply relative isolate rounded-3xl border border-white/70 p-5;
+  box-shadow: 0 8px 30px rgb(60 80 30 / 0.12);
   transition: transform 0.35s var(--ease-out-soft), box-shadow 0.35s var(--ease-out-soft), border-color 0.2s;
 }
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
 
 @utility input {
-  @apply block w-full rounded-2xl border border-slate-200 bg-surface px-4 py-3 text-base text-slate-900
+  @apply block w-full rounded-2xl border border-white/80 bg-white/70 px-4 py-3 text-base text-slate-900
     placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-100
     disabled:bg-slate-100;
   transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
@@ -133,7 +133,7 @@ body {
   @apply btn bg-brand-700 text-white hover:bg-brand-800;
   box-shadow: 0 8px 20px -10px rgb(91 107 58 / 0.7);
 }
-@utility btn-secondary { @apply btn border border-slate-200 bg-surface text-slate-800 hover:bg-slate-50; }
+@utility btn-secondary { @apply btn border border-white/80 bg-white/55 text-slate-800 backdrop-blur-md hover:bg-white/80; }
 @utility btn-danger { @apply btn bg-heart-600 text-white hover:bg-red-800; }
 @utility btn-sm { @apply px-3.5 py-2 text-sm; }
 @utility badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
@@ -142,8 +142,23 @@ body {
 /* Tappable cards lift a little */
 a.card:hover, button.card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 2px 4px rgb(42 38 30 / 0.05), 0 18px 36px -18px rgb(42 38 30 / 0.28);
+  box-shadow: 0 14px 36px rgb(60 80 30 / 0.2);
 }
+
+/* The glass itself sits in a layer behind the content (so pop-ups inside a card still work) */
+.card::before, .list-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
+  transition: background-color 0.3s;
+}
+a.card:hover::before, button.card:hover::before { background: rgb(255 255 255 / 0.66); }
 a.card:active, button.card:active { transform: scale(0.985); }
 
 :is(.btn, .btn-primary, .btn-secondary, .btn-danger):not(:disabled):hover { transform: translateY(-1px); }
@@ -191,9 +206,9 @@ a.card:active, button.card:active { transform: scale(0.985); }
 
 /* Glass bars */
 .glass {
-  background: rgb(255 252 247 / 0.78);
-  -webkit-backdrop-filter: saturate(1.4) blur(16px);
-  backdrop-filter: saturate(1.4) blur(16px);
+  background: rgb(255 255 255 / 0.5);
+  -webkit-backdrop-filter: saturate(1.5) blur(18px);
+  backdrop-filter: saturate(1.5) blur(18px);
 }
 
 /* Soft background shapes on the welcome / login screens */
@@ -231,8 +246,8 @@ a.card:active, button.card:active { transform: scale(0.985); }
 
 /* Row lists (people, houses, numbers) */
 @utility list-card {
-  @apply divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-surface;
-  box-shadow: 0 1px 2px rgb(42 38 30 / 0.04), 0 8px 24px -16px rgb(42 38 30 / 0.18);
+  @apply relative isolate divide-y divide-brand-900/10 overflow-hidden rounded-3xl border border-white/70;
+  box-shadow: 0 8px 30px rgb(60 80 30 / 0.12);
 }
 
 /* ---------- Sahai (chat helper) ---------- */
@@ -279,7 +294,7 @@ a.card:active, button.card:active { transform: scale(0.985); }
   .sahai-float, .sahai-t1, .sahai-t2, .sahai-t3, .sahai-rise, .sahai-pop, .sahai-panel, .sahai-drift-a, .sahai-drift-b, .sahai-listen, .sahai-fab { animation: none; }
 }
 
-/* ---------- Resident home: moving glass look ---------- */
+/* ---------- Glass look for the whole system: moving background + glass boxes ---------- */
 .hg-bg {
   position: fixed;
   inset: 0;
