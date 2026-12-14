@@ -1,4 +1,4 @@
-# Pazhanjana Care
+# Pazhanchana Care
 
 A private website + installable phone app where families register their house and family members,
 and committee admins approve, search and manage everything.
@@ -44,7 +44,7 @@ and committee admins approve, search and manage everything.
 ### Step 3: Supabase login settings
 1. **Authentication → Sign In / Providers → Email**: keep Email **ON**, turn **"Confirm email" OFF**, click Save
    (we log in with mobile numbers, so no emails are ever sent)
-2. **Authentication → URL Configuration**: set **Site URL** to your website address (e.g. `https://pazhanjanacare.in`)
+2. **Authentication → URL Configuration**: set **Site URL** to your website address (e.g. `https://pazhanchanacare.in`)
 
 ### Step 4: Run it on your laptop
 ```bash
@@ -55,7 +55,7 @@ Open `.env.local` and fill in the values from **Supabase → Project Settings �
 - `NEXT_PUBLIC_SUPABASE_URL` → Project URL
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` → Publishable key (`sb_publishable_…`)
 - `SUPABASE_SECRET_KEY` → Secret key (`sb_secret_…`). **Never share this or put it on GitHub**
-- `AUTH_EMAIL_DOMAIN` → a subdomain of a domain the committee owns (e.g. `login.pazhanjanacare.in`), with **no email inbox set up on it**.
+- `AUTH_EMAIL_DOMAIN` → a subdomain of a domain the committee owns (e.g. `login.pazhanchanacare.in`), with **no email inbox set up on it**.
   The website will not log anyone in until this is set. **Never change it after people register**
 
 (If your project shows "anon" and "service_role" keys instead, use anon for the publishable key and service_role for the secret key.)
@@ -81,7 +81,7 @@ Open http://localhost:3000
 2. [vercel.com](https://vercel.com) → **Add New → Project** → pick the repository
 3. Under **Environment Variables**, add the same values as your `.env.local`
 4. Click **Deploy**
-5. **Settings → Domains** → add your domain (e.g. `pazhanjanacare.in`) and follow the DNS steps
+5. **Settings → Domains** → add your domain (e.g. `pazhanchanacare.in`) and follow the DNS steps
 6. Update the Supabase **Site URL** (Step 3) to this domain
 
 ---
@@ -127,7 +127,7 @@ src/components/             Reusable pieces (forms, buttons, navigation)
 ## App notifications (one time)
 1. In the VS Code terminal: `npx web-push generate-vapid-keys`
 2. Put the two keys in `.env.local` (and later in Vercel > Settings > Environment Variables):
-   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT=mailto:admin@pazhanjanacare.in`
+   `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT=mailto:admin@pazhanchanacare.in`
 3. Restart `npm run dev`. Make the keys ONCE — new keys mean everyone must turn notifications on again.
 Phones need the real https site (after Vercel). iPhone: add to Home Screen first, then turn on.
 
