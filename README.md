@@ -16,6 +16,14 @@ and committee admins approve, search and manage everything.
 | **Approved resident** | Add/edit their own house, add/edit/remove their own family members, change name/password |
 | **Admin** | Approve/reject registrations, search all houses and people, edit any record, turn accounts on/off, make admins, reset passwords, delete accounts, change neighbourhood code, download Excel, see activity log |
 
+**Sahai — the AI assistant**
+
+- A chat assistant (with its own mascot) built into PJ Care for residents and admins
+- Helps people during registration: explains the neighbourhood code, guides them step by step through the sign-up form, and answers common questions so they don't get stuck
+- Helps residents day-to-day: where to update family details, check status, general app help
+- Helps admins get quick answers while reviewing requests
+- Runs on fast free-tier AI (Groq, Cerebras, with Gemini as backup) — no paid AI key needed
+
 **Privacy protections**
 - Neighbourhood code needed to register + admin approval before anyone sees anything
 - Residents see **only their own family**. This is enforced inside the database (Row Level Security), not just the screens
