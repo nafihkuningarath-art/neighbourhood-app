@@ -18,11 +18,12 @@ export default async function WaitingFamily() {
   const { user, waiting } = await requireFamilyEditor();
   if (!waiting) redirect("/home/members");
   const admin = createAdminClient();
-  const { data: house } = await admin.from("households").select("id, family_size").eq("owner_id", user.id).maybeSingle();
+  const { data: house } = await admin.from("households").select("id, family_size, members(*)").eq("owner_id", user.id)
+    .order("created_at", { referencedTable: "members" }).maybeSingle<{ id: string; family_size: number | null; members: Member[] }>();
   if (!house) redirect("/pending");
-  const { data: members } = await admin.from("members").select("*").eq("household_id", house.id).order("created_at").returns<Member[]>();
-  const photos = await photoLinks(members ?? []);
-  const added = members?.length ?? 0;
+  const members = house.members;
+  const photos = await photoLinks(members);
+  const added = members.length;
   const canAdd = !!house.family_size && added < house.family_size;
   return (
     <main className="page-enter mx-auto max-w-md px-4 py-6">
@@ -34,13 +35,13 @@ export default async function WaitingFamily() {
           <FamilyProgress added={added} total={house.family_size} />
         </section>
         {canAdd ? (
-          <Link href="/pending/family/new" className="btn-primary w-full"><UserPlus className="size-5" /> Add a family member</Link>
+          <Link prefetch={false} href="/pending/family/new" className="btn-primary w-full"><UserPlus className="size-5" /> Add a family member</Link>
         ) : house.family_size ? (
           <p className="rounded-2xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-800">
             ✓ Everyone is added. The committee will check and approve you soon.
           </p>
         ) : null}
-        <MemberList members={members ?? []} hrefBase="/pending/family" photos={photos} />
+        <MemberList members={members} hrefBase="/pending/family" photos={photos} />
       </div>
     </main>
   );

@@ -15,8 +15,7 @@ export const metadata: Metadata = { title: "My account" };
 
 export default async function Account() {
   const { profile, user } = await requireMember();
-  const owner = await isOwner(user.id);
-  const emails = await shownRecoveryEmails(user.id);
+  const [owner, emails] = await Promise.all([isOwner(user.id), shownRecoveryEmails(user.id)]);
   return (
     <>
       <PageHeader title="My account" back="/home" />
@@ -28,7 +27,7 @@ export default async function Account() {
           <p className="pt-2 text-xs text-slate-500">To change your mobile number, please contact the committee.</p>
         </section>
         <NotificationToggle />
-        <Link href="/home/id" className="card flex items-center gap-3 hover:border-brand-600">
+        <Link prefetch={false} href="/home/id" className="card flex items-center gap-3 hover:border-brand-600">
           <IdCard className="size-6 text-brand-700" />
           <span className="flex-1 font-semibold">My family ID card</span>
           <ChevronRight className="size-5 text-slate-400" />
@@ -48,7 +47,7 @@ export default async function Account() {
           deleted, contact the committee.
         </section>
         {owner && (
-          <Link href="/owner" className="card flex items-center gap-3 border-slate-300 hover:border-brand-600">
+          <Link prefetch={false} href="/owner" className="card flex items-center gap-3 border-slate-300 hover:border-brand-600">
             <ShieldCheck className="size-6 text-brand-700" />
             <span className="flex-1 font-semibold">Owner console</span>
             <ChevronRight className="size-5 text-slate-400" />

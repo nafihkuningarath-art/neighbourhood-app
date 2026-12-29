@@ -38,17 +38,17 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
   // Details (house + own photo/ID) must be saved before the admin can approve
   let house: { house_name: string; local_area: string | null; family_code: string | null; family_size: number | null } | null = null;
   let added = 0;
-  if (waiting) {
-    const admin = createAdminClient();
-    const { data } = await admin.from("households").select("id, house_name, local_area, family_code, family_size").eq("owner_id", user.id).maybeSingle();
-    house = data;
-    if (data) {
-      const { count } = await admin.from("members").select("id", { count: "exact", head: true }).eq("household_id", data.id);
-      added = count ?? 0;
-    }
-  }
   // The recovery email typed at registration (a code was sent to it if email codes are on)
-  const emails = waiting ? await shownRecoveryEmails(user.id) : [];
+  let emails: Awaited<ReturnType<typeof shownRecoveryEmails>> = [];
+  if (waiting) {
+    const [{ data }, list] = await Promise.all([
+      createAdminClient().from("households").select("id, house_name, local_area, family_code, family_size, members(count)").eq("owner_id", user.id).maybeSingle(),
+      shownRecoveryEmails(user.id),
+    ]);
+    house = data;
+    added = data?.members[0]?.count ?? 0;
+    emails = list;
+  }
   const codesOn = emailForAll();
   const confirmed = emails.some((e) => e.confirmed);
   const sentTo = waiting && codesOn && !confirmed ? readEmail((await cookies()).get(VERIFY_COOKIE)?.value ?? null) : null;
@@ -89,7 +89,7 @@ export default async function PendingPage({ searchParams }: PageProps<"/pending"
           {house.family_size ? <FamilyProgress added={added} total={house.family_size} /> : (
             <p className="text-sm text-slate-600">Tell us how many people live in your family, then add each person.</p>
           )}
-          <Link href="/pending/family" className="btn-primary w-full">
+          <Link prefetch={false} href="/pending/family" className="btn-primary w-full">
             {!house.family_size ? "Add family size and members" : added < house.family_size ? "Add family members" : "See my family"}
           </Link>
           {house.family_size && added >= house.family_size && (

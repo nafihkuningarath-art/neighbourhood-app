@@ -7,10 +7,11 @@ import { matches } from "@/lib/search";
 import type { Profile } from "@/lib/types";
 
 type FamilyBit = { full_name: string; mobile: string | null; person_code: string };
-type Row = Profile & { households: { family_code: string | null; members: FamilyBit[] } | { family_code: string | null; members: FamilyBit[] }[] | null };
+type Row = Pick<Profile, "id" | "full_name" | "mobile" | "role" | "status" | "is_active"> & { households?: { family_code: string | null; members: FamilyBit[] } | { family_code: string | null; members: FamilyBit[] }[] | null };
 const familyOf = (p: Row): FamilyBit[] => { const h = Array.isArray(p.households) ? p.households[0] : p.households; return h?.members ?? []; };
 import { PageHeader, StatusBadge } from "@/components/PageHeader";
 import { SearchBox } from "@/components/SearchBox";
+import { rowsToShow, ShowMore } from "@/components/ShowMore";
 
 export const metadata: Metadata = { title: "People" };
 
@@ -28,7 +29,10 @@ export default async function Residents({ searchParams }: PageProps<"/admin/resi
   const sp = await searchParams;
   const q = String(sp.q ?? "");
   const f = FILTERS.some((x) => x.key === sp.f) ? String(sp.f) : "all";
-  const { data } = await supabase.from("profiles").select("*, households(family_code, members(full_name, mobile, person_code))").order("full_name").returns<Row[]>();
+  const { data } = await supabase.from("profiles")
+    // family names are only needed while searching
+    .select(`id, full_name, mobile, role, status, is_active${q.trim() ? ", households(family_code, members(full_name, mobile, person_code))" : ""}`)
+    .order("full_name").returns<Row[]>();
 
   const rows = (data ?? []).filter((p) => {
     if (f === "approved" && !(p.status === "approved" && p.is_active)) return false;
@@ -39,13 +43,15 @@ export default async function Residents({ searchParams }: PageProps<"/admin/resi
     return matches(q, [p.full_name, p.mobile, ...familyOf(p).flatMap((m) => [m.full_name, m.mobile, m.person_code])]);
   });
 
+  const show = rowsToShow(sp.show);
+
   return (
     <>
       <PageHeader title="People" subtitle="Everyone who has registered an account" />
       <SearchBox q={q} placeholder="Search any name (also family members), mobile or PC- code…" extra={f !== "all" ? { f } : undefined} />
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4">
         {FILTERS.map((x) => (
-          <Link key={x.key} href={{ pathname: "/admin/residents", query: { ...(q ? { q } : {}), ...(x.key !== "all" ? { f: x.key } : {}) } }}
+          <Link prefetch={false} key={x.key} href={{ pathname: "/admin/residents", query: { ...(q ? { q } : {}), ...(x.key !== "all" ? { f: x.key } : {}) } }}
             className={`badge shrink-0 px-3.5 py-1.5 text-sm ${f === x.key ? "bg-brand-700 text-white" : "bg-surface text-slate-700 ring-1 ring-slate-200"}`}>
             {x.label}
           </Link>
@@ -55,9 +61,9 @@ export default async function Residents({ searchParams }: PageProps<"/admin/resi
         <p className="card text-sm text-slate-500">No one found.</p>
       ) : (
         <ul className="list-card stagger">
-          {rows.map((p) => (
+          {rows.slice(0, show).map((p) => (
             <li key={p.id}>
-              <Link href={`/admin/residents/${p.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50">
+              <Link prefetch={false} href={`/admin/residents/${p.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate font-medium">
                     {p.full_name}
@@ -77,6 +83,7 @@ export default async function Residents({ searchParams }: PageProps<"/admin/resi
           ))}
         </ul>
       )}
+      <ShowMore path="/admin/residents" query={{ ...(q ? { q } : {}), ...(f !== "all" ? { f } : {}) }} shown={show} total={rows.length} />
     </>
   );
 }

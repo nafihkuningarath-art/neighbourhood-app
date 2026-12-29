@@ -47,7 +47,7 @@ export default async function ResidentHome() {
             <p className="text-sm font-semibold text-[#566b34]">{greeting()},</p>
             <h1 className="truncate text-2xl font-extrabold tracking-tight sm:text-3xl">{profile.full_name}</h1>
           </div>
-          <Link href="/home/news" aria-label="News and announcements" className="hg-glass relative flex size-11 shrink-0 items-center justify-center rounded-full">
+          <Link prefetch={false} href="/home/news" aria-label="News and announcements" className="hg-glass relative flex size-11 shrink-0 items-center justify-center rounded-full">
             <Bell className="size-[22px] text-[#3d5220]" />
             {ticker.length > 0 && <span aria-hidden className="absolute top-2.5 right-2.5 size-2.5 rounded-full bg-[#d4622f] ring-2 ring-white/80" />}
           </Link>
@@ -57,12 +57,12 @@ export default async function ResidentHome() {
           <div className="hg-glass rounded-[26px] p-5">
             <h2 className="text-lg font-extrabold">Step 1: Add your house details</h2>
             <p className="mt-1 text-sm font-medium text-[#566b34]">Add your house name and area, then add your family members.</p>
-            <Link href="/home/household" className="btn-primary mt-4 w-full">
+            <Link prefetch={false} href="/home/household" className="btn-primary mt-4 w-full">
               <House className="size-5" /> Add my house
             </Link>
           </div>
         ) : (
-          <Link href="/home/id" className="hg-glass flex items-center gap-4 rounded-[26px] p-[18px]">
+          <Link prefetch={false} href="/home/id" className="hg-glass flex items-center gap-4 rounded-[26px] p-[18px]">
             <svg width="68" height="68" viewBox="0 0 56 56" role="img" aria-label={total ? `${members.length} of ${total} family members added` : `${members.length} family members added`} className="shrink-0">
               <circle cx="28" cy="28" r="22" fill="none" stroke="rgba(61,82,32,.15)" strokeWidth="6" />
               <circle
@@ -89,7 +89,7 @@ export default async function ResidentHome() {
         {house && <FamilyReminder added={members.length} total={house.family_size} />}
 
         {needDetails > 0 && (
-          <Link href="/home/members" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
+          <Link prefetch={false} href="/home/members" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700"><Camera className="size-5" /></span>
             <div className="min-w-0 flex-1">
               <p className="font-semibold">Add photos</p>
@@ -103,7 +103,7 @@ export default async function ResidentHome() {
 
         <section className="grid grid-cols-2 gap-3">
           {tiles.map(({ href, label, sub, icon: Icon, warm }) => (
-            <Link key={label} href={href} className="hg-glass flex flex-col gap-2.5 rounded-[22px] p-4">
+            <Link prefetch={false} key={label} href={href} className="hg-glass flex flex-col gap-2.5 rounded-[22px] p-4">
               <span className={`hg-icon flex size-11 items-center justify-center rounded-2xl ${warm ? "bg-[rgba(212,98,47,.16)] text-[#c2562a]" : "bg-[rgba(91,122,46,.16)] text-[#3d5220]"}`}>
                 <Icon className="size-6" />
               </span>
@@ -115,7 +115,7 @@ export default async function ResidentHome() {
 
         <section className="grid grid-cols-3 gap-2.5">
           {quick.map(({ href, label, icon: Icon }) => (
-            <Link key={label} href={href} className="hg-glass flex flex-col items-center gap-1.5 rounded-[20px] px-2 py-3 text-center text-xs font-extrabold">
+            <Link prefetch={false} key={label} href={href} className="hg-glass flex flex-col items-center gap-1.5 rounded-[20px] px-2 py-3 text-center text-xs font-extrabold">
               <Icon className={`size-5 ${label === "Need blood" ? "text-[#c8442f]" : "text-[#3d5220]"}`} /> {label}
             </Link>
           ))}
@@ -125,7 +125,7 @@ export default async function ResidentHome() {
           <section className="hg-glass rounded-[24px] p-[18px]">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-base font-extrabold"><Users className="size-5 text-[#3d5220]" /> My family ({members.length})</h2>
-              <Link href="/home/members" className="text-sm font-bold text-[#4f6b2a]">See all</Link>
+              <Link prefetch={false} href="/home/members" className="text-sm font-bold text-[#4f6b2a]">See all</Link>
             </div>
             {members.length === 0 ? (
               <p className="mt-3 text-sm font-medium text-[#566b34]">No family members added yet.</p>
@@ -143,10 +143,10 @@ export default async function ResidentHome() {
                 })}
               </ul>
             )}
-            <Link href="/home/members/new" className="btn-primary mt-4 w-full">
+            <Link prefetch={false} href="/home/members/new" className="btn-primary mt-4 w-full">
               <UserPlus className="size-5" /> Add family member
             </Link>
-            <Link href="/home/household" className="mt-3 flex items-center justify-center gap-1.5 text-sm font-bold text-[#4f6b2a]">
+            <Link prefetch={false} href="/home/household" className="mt-3 flex items-center justify-center gap-1.5 text-sm font-bold text-[#4f6b2a]">
               <House className="size-4" /> {house.house_name}{house.house_number ? ` · No. ${house.house_number}` : ""} · edit house
             </Link>
           </section>

@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "./supabase/admin";
+import { signedLinks } from "./signed-links";
 import { MAX_POST_FILES, type Announcement, type PostFile } from "./types";
 
 /**
@@ -8,7 +9,6 @@ import { MAX_POST_FILES, type Announcement, type PostFile } from "./types";
  * approved member) makes a link that stops working after 1 hour.
  */
 export const BUCKET = "news-files";
-const LINK_SECONDS = 60 * 60;
 
 export const FILE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf",
@@ -45,16 +45,7 @@ export async function filesExist(folder: string, files: PostFile[]) {
 
 /** Short-lived links for the files on these posts. Call ONLY after checking the viewer is allowed. */
 export async function fileLinks(posts: Pick<Announcement, "files">[]): Promise<Record<string, string>> {
-  const paths = [...new Set(posts.flatMap((p) => (p.files ?? []).map((f) => f.path)))];
-  if (!paths.length) return {};
-  try {
-    const { data } = await createAdminClient().storage.from(BUCKET).createSignedUrls(paths, LINK_SECONDS);
-    const out: Record<string, string> = {};
-    for (const d of data ?? []) if (d.path && d.signedUrl && !d.error) out[d.path] = d.signedUrl;
-    return out;
-  } catch {
-    return {};
-  }
+  return signedLinks(BUCKET, posts.flatMap((p) => (p.files ?? []).map((f) => f.path)));
 }
 
 /** Removes a post's files (when the post is deleted, or the upload was cancelled) */

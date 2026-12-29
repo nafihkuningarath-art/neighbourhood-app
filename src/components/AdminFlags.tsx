@@ -1,8 +1,22 @@
 import { AlertTriangle, Users } from "lucide-react";
-import type { FaceTwin } from "@/lib/face-prints";
+import { Suspense } from "react";
+import { faceTwinsFor, type FaceTwin } from "@/lib/face-prints";
+
+/** The look-alike check compares with every registered face, so it loads by itself and never holds up the page */
+export function FaceTwinsCheck({ householdId }: { householdId: string }) {
+  return (
+    <Suspense fallback={<p className="text-xs text-slate-500">Checking for look-alike faces…</p>}>
+      <FaceTwinsLoader householdId={householdId} />
+    </Suspense>
+  );
+}
+
+async function FaceTwinsLoader({ householdId }: { householdId: string }) {
+  return <FaceTwinsNotice twins={await faceTwinsFor(householdId)} />;
+}
 
 /** Warning only: two members may be the same person. The admin decides. */
-export function FaceTwinsNotice({ twins }: { twins: FaceTwin[] }) {
+function FaceTwinsNotice({ twins }: { twins: FaceTwin[] }) {
   if (!twins.length) return null;
   return (
     <div className="rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900" role="note">
@@ -15,7 +29,7 @@ export function FaceTwinsNotice({ twins }: { twins: FaceTwin[] }) {
               <div key={i} className="text-center">
                 {x.p
                   // eslint-disable-next-line @next/next/no-img-element
-                  ? <img src={x.p} alt="" className="mx-auto h-28 w-24 rounded-[50%] object-cover ring-1 ring-amber-300" />
+                  ? <img src={x.p} alt="" loading="lazy" className="mx-auto h-28 w-24 rounded-[50%] object-cover ring-1 ring-amber-300" />
                   : <div className="mx-auto h-28 w-24 rounded-[50%] bg-amber-100" />}
                 <p className="mt-1 font-medium">{x.n}</p>
                 <p className="text-xs text-amber-800">{x.s}</p>

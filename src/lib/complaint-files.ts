@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "./supabase/admin";
+import { signedLinks } from "./signed-links";
 import type { PostFile } from "./types";
 
 /**
@@ -14,7 +15,6 @@ export const COMPLAINT_TYPES: Record<string, string> = {
 export const MAX_COMPLAINT_FILES = 3;
 export const MAX_COMPLAINT_MB = 25;
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
-const LINK_SECONDS = 60 * 60;
 
 /** Checks the file list sent by the form: right folder, allowed types, max 3. null = something's wrong. */
 export function readComplaintFiles(raw: string, folder: string): PostFile[] | null {
@@ -44,16 +44,7 @@ export async function complaintFilesExist(folder: string, files: PostFile[]) {
 
 /** Links for files on these problems. Call ONLY after checking the viewer may see these problems. */
 export async function complaintLinks(rows: { files?: PostFile[] | null }[]): Promise<Record<string, string>> {
-  const paths = [...new Set(rows.flatMap((r) => (r.files ?? []).map((f) => f.path)))];
-  if (!paths.length) return {};
-  try {
-    const { data } = await createAdminClient().storage.from(COMPLAINT_BUCKET).createSignedUrls(paths, LINK_SECONDS);
-    const out: Record<string, string> = {};
-    for (const d of data ?? []) if (d.path && d.signedUrl && !d.error) out[d.path] = d.signedUrl;
-    return out;
-  } catch {
-    return {};
-  }
+  return signedLinks(COMPLAINT_BUCKET, rows.flatMap((r) => (r.files ?? []).map((f) => f.path)));
 }
 
 export async function removeComplaintFolder(folder: string) {

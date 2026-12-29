@@ -9,7 +9,7 @@ export function SplashIntro() {
   return (
     <div aria-hidden className="splash-intro">
       <div className="w-full px-8">
-        <WelcomeLogo />
+        <WelcomeLogo lazy />
       </div>
     </div>
   );

@@ -15,17 +15,18 @@ export const metadata: Metadata = { title: "Help" };
 export default async function Help({ searchParams }: PageProps<"/home/help">) {
   const { supabase, user } = await requireMember();
   const { sent, blood } = await searchParams;
-  const { data: house } = await supabase.from("households").select("id").eq("owner_id", user.id).maybeSingle();
-  const [{ data: contacts }, { data: mine }, { data: bloodReqs }] = await Promise.all([
+  const [{ data: contacts }, { data: house }] = await Promise.all([
     supabase.from("emergency_contacts").select("*").order("sort_order").order("name").returns<EmergencyContact[]>(),
-    house
-      ? supabase.from("complaints").select("*").eq("household_id", house.id).order("created_at", { ascending: false }).returns<Complaint[]>()
-      : Promise.resolve({ data: [] as Complaint[] }),
-    house
-      ? supabase.from("blood_requests").select("*").eq("household_id", house.id).order("created_at", { ascending: false }).limit(10).returns<BloodRequest[]>()
-      : Promise.resolve({ data: [] as BloodRequest[] }),
+    // my own house with its own requests
+    supabase.from("households").select("id, complaints(*), blood_requests(*)").eq("owner_id", user.id)
+      .order("created_at", { referencedTable: "complaints", ascending: false })
+      .order("created_at", { referencedTable: "blood_requests", ascending: false })
+      .limit(10, { referencedTable: "blood_requests" })
+      .maybeSingle<{ id: string; complaints: Complaint[]; blood_requests: BloodRequest[] }>(),
   ]);
-  const links = await complaintLinks(mine ?? []); // only this family's own reports
+  const mine = house?.complaints ?? [];
+  const bloodReqs = house?.blood_requests ?? [];
+  const links = await complaintLinks(mine); // only this family's own reports
 
   return (
     <>
@@ -57,7 +58,7 @@ export default async function Help({ searchParams }: PageProps<"/home/help">) {
       <section className="mb-6">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><Droplet className="size-5 text-heart-600" /> Blood</h2>
-          {house && <Link href="/home/help/blood" className="btn btn-sm bg-heart-600 text-white hover:bg-heart-700"><Plus className="size-4" /> Need blood</Link>}
+          {house && <Link prefetch={false} href="/home/help/blood" className="btn btn-sm bg-heart-600 text-white hover:bg-heart-700"><Plus className="size-4" /> Need blood</Link>}
         </div>
         {!bloodReqs?.length ? (
           <p className="card text-sm text-slate-500">Need blood for someone in your family? Tell the committee here and they&apos;ll help find donors.</p>
@@ -84,7 +85,7 @@ export default async function Help({ searchParams }: PageProps<"/home/help">) {
       <section>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-semibold"><Wrench className="size-5 text-brand-700" /> My requests</h2>
-          {house && <Link href="/home/help/new" className="btn-primary btn-sm"><Plus className="size-4" /> Report a problem</Link>}
+          {house && <Link prefetch={false} href="/home/help/new" className="btn-primary btn-sm"><Plus className="size-4" /> Report a problem</Link>}
         </div>
         {!house ? (
           <p className="card text-sm text-slate-500">Add your house details first to send requests.</p>

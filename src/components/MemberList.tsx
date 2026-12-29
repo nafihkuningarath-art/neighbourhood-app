@@ -15,10 +15,10 @@ export function MemberList({ members, hrefBase, photos = {} }: { members: Member
           .filter(Boolean) as string[];
         return (
           <li key={m.id}>
-            <Link href={`${hrefBase}/${m.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50">
+            <Link prefetch={false} href={`${hrefBase}/${m.id}`} className="flex items-center gap-3 px-4 py-3.5 hover:bg-slate-50">
               {url ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={url} alt="" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
+                <img src={url} alt="" loading="lazy" decoding="async" className="size-11 shrink-0 rounded-full object-cover ring-1 ring-slate-200" />
               ) : (
                 <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-300 ring-1 ring-slate-200">
                   <UserRound className="size-6" />

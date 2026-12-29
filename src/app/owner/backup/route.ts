@@ -3,6 +3,7 @@ import { ownerGate, ownerLog } from "@/lib/owner";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fileDate, lockedWorkbook, stamp, type SheetData } from "@/lib/excel";
 import { housesSheet } from "@/lib/export-data";
+import { fetchAll } from "@/lib/fetch-all";
 import { auditLabel } from "@/lib/audit";
 import { showDate, showDateTime, showMobile } from "@/lib/format";
 import type { Profile } from "@/lib/types";
@@ -20,13 +21,14 @@ export async function POST(req: NextRequest) {
   const { data: check } = await admin.rpc("sys_owner_check", { p_owner: gate.user.id, p_code: passcode });
   if (check !== "ok") return NextResponse.redirect(new URL("/owner", req.url), 303);
 
-  const [houses, { data: people }, { data: complaints }, { data: invites }, { data: logs }, { data: blood }] = await Promise.all([
+  const [houses, { data: people }, { data: complaints }, { data: invites }, logs, { data: blood }] = await Promise.all([
     housesSheet(admin),
     admin.from("profiles").select("*").order("created_at").returns<Profile[]>(),
     admin.from("complaints").select("category, title, description, status, admin_note, created_at, households(house_name, family_code)")
       .order("created_at", { ascending: false }),
     admin.from("invites").select("label, mobile, created_at, expires_at, used_at, revoked_at, created_by").order("created_at", { ascending: false }),
-    admin.from("audit_logs").select("action, table_name, actor_id, record_id, created_at").order("created_at", { ascending: false }).limit(5000),
+    fetchAll<{ action: string; table_name: string; actor_id: string | null; record_id: string | null; created_at: string }>((a, b) =>
+      admin.from("audit_logs").select("action, table_name, actor_id, record_id, created_at").order("created_at", { ascending: false }).order("id", { ascending: false }).range(a, b), 5000),
     admin.from("blood_requests").select("*, households(house_name, family_code)").order("created_at", { ascending: false }),
   ]);
   const name = new Map((people ?? []).map((p) => [p.id, p.full_name]));
@@ -68,7 +70,7 @@ export async function POST(req: NextRequest) {
   sheets.push({
     name: "Activity log",
     header: ["When", "Who", "What", "About"],
-    rows: (logs ?? []).map((l) => [showDateTime(l.created_at), name.get(l.actor_id ?? "") ?? "System",
+    rows: logs.map((l) => [showDateTime(l.created_at), name.get(l.actor_id ?? "") ?? "System",
       auditLabel(l.action, l.table_name), l.record_id ? name.get(l.record_id) ?? "" : ""]),
     widths: [20, 22, 30, 24],
   });

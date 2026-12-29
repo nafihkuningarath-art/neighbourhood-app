@@ -11,8 +11,7 @@ import { ActionButton, ConfirmDelete } from "@/components/ActionButton";
 import { ApproveControl } from "@/components/ApproveControl";
 import { isOwner } from "@/lib/owner";
 import { PageHeader, StatusBadge } from "@/components/PageHeader";
-import { FaceTwinsNotice, SizeChangedNote } from "@/components/AdminFlags";
-import { faceTwinsFor } from "@/lib/face-prints";
+import { FaceTwinsCheck, SizeChangedNote } from "@/components/AdminFlags";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { APP_NAME } from "@/lib/config";
 
@@ -22,16 +21,13 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const { supabase, user } = await requireAdmin();
-  const [{ data: p }, { data: house }] = await Promise.all([
+  const [{ data: p }, { data: house }, viewerIsOwner] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
-    supabase.from("households").select("id, house_name, house_number, family_size, family_size_first").eq("owner_id", id).maybeSingle(),
+    supabase.from("households").select("id, house_name, house_number, family_size, family_size_first, members(count)").eq("owner_id", id).maybeSingle(),
+    isOwner(user.id),
   ]);
   if (!p) notFound();
-  const { count: addedCount } = house
-    ? await supabase.from("members").select("id", { count: "exact", head: true }).eq("household_id", house.id)
-    : { count: 0 };
-  const twins = house ? await faceTwinsFor(house.id) : [];
-  const viewerIsOwner = await isOwner(user.id);
+  const addedCount = house?.members[0]?.count ?? 0;
   const self = p.id === user.id;
   const f = { user_id: p.id };
 
@@ -62,13 +58,13 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
           ) : (
             <div className="flex items-center justify-between gap-3 text-sm text-slate-500">
               No house added yet.
-              <Link href={`/admin/households/new?owner=${p.id}`} className="btn-secondary btn-sm">Add house</Link>
+              <Link prefetch={false} href={`/admin/households/new?owner=${p.id}`} className="btn-secondary btn-sm">Add house</Link>
             </div>
           )}
         </section>
 
         <SizeChangedNote first={house?.family_size_first} now={house?.family_size} />
-        <FaceTwinsNotice twins={twins} />
+        {house && <FaceTwinsCheck householdId={house.id} />}
 
         {self ? (
           <p className="card text-sm text-slate-500">This is your own account. Use &quot;My family → Account&quot; to change your name or password.</p>

@@ -95,7 +95,7 @@ export function NewsTicker({ items, heading, allHref, glass = false }: { items: 
           </span>
           {heading}
         </h2>
-        <Link href={allHref} className="text-xs font-semibold text-brand-700">See all</Link>
+        <Link prefetch={false} href={allHref} className="text-xs font-semibold text-brand-700">See all</Link>
       </div>
 
       <div
@@ -122,10 +122,10 @@ export function NewsTicker({ items, heading, allHref, glass = false }: { items: 
             const hidden = idx % n !== current || (idx === n && pos !== n);
             return (
               <li key={`${item.id}-${idx}`} className="w-full shrink-0" aria-hidden={hidden}>
-                <Link
+                <Link prefetch={false}
                   href={item.href}
                   tabIndex={hidden ? -1 : 0}
-                  className={`flex h-[6.25rem] items-center gap-3 rounded-3xl border px-4 ${glass ? s.card.replace("bg-surface", "bg-white/50 backdrop-blur-xl").replace("border-slate-200/80", "border-white/70") : s.card}`}
+                  className={`flex h-[6.25rem] items-center gap-3 rounded-3xl border px-4 ${glass ? s.card.replace("bg-surface", "bg-white/50").replace("border-slate-200/80", "border-white/70") : s.card}`}
                 >
                   <span className={`flex size-11 shrink-0 items-center justify-center rounded-2xl ${s.chip}`}>
                     <Icon className="size-5" />

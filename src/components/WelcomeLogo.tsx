@@ -45,7 +45,8 @@ const sparkles = [
   { x: 50, y: 3, s: 9, at: 4.1 },
 ];
 
-export function WelcomeLogo() {
+/** lazy = download the pieces only if they are really shown (the opening screen is hidden in a normal browser) */
+export function WelcomeLogo({ lazy = false }: { lazy?: boolean }) {
   return (
     <div className="wl relative mx-auto w-full max-w-[19rem]" style={{ aspectRatio: `${W} / ${H}` }}>
       <span className="sr-only">{LOGO_ALT}</span>
@@ -69,7 +70,7 @@ export function WelcomeLogo() {
                 ["--o" as string]: p.origin ?? "50% 50%",
               }}
             >
-              <Image src={`/brand/parts/${p.file}.png`} alt="" width={p.w} height={p.h} unoptimized priority className="block h-auto w-full select-none" draggable={false} />
+              <Image src={`/brand/parts/${p.file}.webp`} alt="" width={p.w} height={p.h} unoptimized {...(lazy ? { loading: "lazy" as const } : { priority: true })} className="block h-auto w-full select-none" draggable={false} />
             </div>
           ))}
         </div>

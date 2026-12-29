@@ -52,7 +52,7 @@ export default async function AdminDashboard() {
       <PageHeader title="Dashboard" />
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         {big.map(({ label, value, icon: Icon, href, alert }) => (
-          <Link key={label} href={href}
+          <Link prefetch={false} key={label} href={href}
             className={`card hover:border-brand-600 ${alert ? "border-accent-200 bg-accent-50" : ""}`}>
             <Icon className={`size-6 ${alert ? "text-accent-600" : "text-brand-700"}`} />
             <p className="mt-3 text-3xl font-bold">{value ?? 0}</p>
@@ -66,7 +66,7 @@ export default async function AdminDashboard() {
           { label: "Upcoming events", value: upcoming.count ?? 0, icon: CalendarDays, href: "/admin/community/events" },
           { label: "Volunteers", value: vols.count ?? 0, icon: HandHeart, href: "/admin/community/directory?vol=1" },
         ].map(({ label, value, icon: Icon, href, alert }) => (
-          <Link key={label} href={href}
+          <Link prefetch={false} key={label} href={href}
             className={`card p-3 hover:border-brand-600 ${alert ? "border-accent-200 bg-accent-50" : ""}`}>
             <Icon className={`size-5 ${alert ? "text-accent-600" : "text-accent-600"}`} />
             <p className="mt-2 text-2xl font-bold">{value}</p>
@@ -88,7 +88,7 @@ export default async function AdminDashboard() {
       <section className="card mt-5">
         <div className="mb-1 flex items-center justify-between">
           <h2 className="font-semibold">Recent activity</h2>
-          <Link href="/admin/activity" className="text-sm font-semibold text-brand-700">See all</Link>
+          <Link prefetch={false} href="/admin/activity" className="text-sm font-semibold text-brand-700">See all</Link>
         </div>
         <ActivityList rows={recent ?? []} names={names} />
       </section>

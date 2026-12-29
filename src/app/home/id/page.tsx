@@ -36,7 +36,7 @@ export default async function FamilyId() {
         <PageHeader title="Family ID card" back="/home" />
         <div className="card text-sm text-slate-600">
           Add your house details first. Your family ID card will appear here.
-          <Link href="/home/household" className="btn-primary mt-4 w-full"><House className="size-5" /> Add my house</Link>
+          <Link prefetch={false} href="/home/household" className="btn-primary mt-4 w-full"><House className="size-5" /> Add my house</Link>
         </div>
       </>
     );

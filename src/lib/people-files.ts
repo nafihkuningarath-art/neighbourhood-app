@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "./supabase/admin";
+import { signedLinks } from "./signed-links";
 import type { Member } from "./types";
 
 /**
@@ -10,7 +11,6 @@ import type { Member } from "./types";
  */
 const BUCKET = "people-files";
 const MAX_BYTES = 3 * 1024 * 1024;
-const LINK_SECONDS = 60 * 60;
 
 /** A real JPEG starts with FF D8 FF (the phone makes every photo a JPEG before sending) */
 async function readJpeg(v: FormDataEntryValue | null): Promise<Uint8Array | null | false> {
@@ -49,20 +49,7 @@ export async function savePeopleFiles(member: Pick<Member, "id" | "household_id"
 
 /** Short-lived links to members' face photos. Call only after checking the viewer may see these members. */
 export async function photoLinks(members: Pick<Member, "photo_path">[]): Promise<Record<string, string>> {
-  return signPaths(members.map((m) => m.photo_path));
-}
-
-async function signPaths(list: (string | null)[]): Promise<Record<string, string>> {
-  const paths = [...new Set(list.filter((p): p is string => !!p))];
-  if (!paths.length) return {};
-  try {
-    const { data } = await createAdminClient().storage.from(BUCKET).createSignedUrls(paths, LINK_SECONDS);
-    const out: Record<string, string> = {};
-    for (const d of data ?? []) if (d.path && d.signedUrl && !d.error) out[d.path] = d.signedUrl;
-    return out;
-  } catch {
-    return {};
-  }
+  return signedLinks(BUCKET, members.map((m) => m.photo_path));
 }
 
 /** Removes one photo file from storage (a failure here never blocks the caller) */

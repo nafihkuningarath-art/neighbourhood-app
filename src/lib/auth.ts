@@ -4,15 +4,31 @@ import { cache } from "react";
 import { createClient } from "./supabase/server";
 import type { Profile } from "./types";
 
+/** The person id written inside a login token (not checked here, see getMe) */
+function tokenUserId(token: string): string | null {
+  try {
+    const { sub } = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as { sub?: unknown };
+    return typeof sub === "string" ? sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Who is logged in? (checked with the Supabase server, once per request) */
 export const getMe = cache(async () => {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { supabase, user: null, profile: null as Profile | null, open: true };
-  const [{ data: profile }, { data: open }] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle<Profile>(),
+  const nobody = { supabase, user: null, profile: null as Profile | null, open: true };
+  const { data: { session } } = await supabase.auth.getSession(); // reads the cookie only
+  const id = session ? tokenUserId(session.access_token) : null;
+  if (!id) return nobody;
+  // All three together (one wait instead of two). The cookie alone is never trusted: getUser() checks it with
+  // the login server, and the database checks the same token itself before returning any row.
+  const [{ data: { user } }, { data: profile }, { data: open }] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
     supabase.rpc("app_open"),
   ]);
+  if (!user || user.id !== id) return nobody;
   // "open" is false only while the app is closed for maintenance (never for the owner)
   return { supabase, user, profile: profile ?? null, open: open !== false };
 });

@@ -7,8 +7,7 @@ import { photoLinks } from "@/lib/people-files";
 import type { Household, Member, Profile } from "@/lib/types";
 import { rejectUser } from "@/app/actions/admin";
 import { ActionButton } from "@/components/ActionButton";
-import { FaceTwinsNotice, SizeChangedNote } from "@/components/AdminFlags";
-import { faceTwinsFor } from "@/lib/face-prints";
+import { FaceTwinsCheck, SizeChangedNote } from "@/components/AdminFlags";
 import { ApproveControl } from "@/components/ApproveControl";
 import { isOwner } from "@/lib/owner";
 import { PageHeader } from "@/components/PageHeader";
@@ -22,30 +21,31 @@ type House = Household & { members: Member[] };
 
 export default async function Requests() {
   const { supabase, user } = await requireAdmin();
-  const viewerIsOwner = await isOwner(user.id);
-  const { data: pending } = await supabase
-    .from("profiles").select("*").eq("status", "pending").order("created_at").returns<Profile[]>();
+  const [viewerIsOwner, { data: pending }] = await Promise.all([
+    isOwner(user.id),
+    supabase.from("profiles").select("*").eq("status", "pending").order("created_at").returns<Profile[]>(),
+  ]);
   const ids = (pending ?? []).map((p) => p.id);
   const { data: houses } = ids.length
     ? await supabase.from("households").select("*, members(*)").in("owner_id", ids).returns<House[]>()
     : { data: [] as House[] };
   const houseOf = new Map((houses ?? []).map((h) => [h.owner_id, h]));
-  const people = (houses ?? []).flatMap((h) => h.members);
-  const photos = await photoLinks(people);
-  const twinsOf = new Map(await Promise.all((houses ?? []).map(async (h) => [h.id, await faceTwinsFor(h.id)] as const)));
+  const mobileOf = new Map((pending ?? []).map((p) => [p.id, p.mobile]));
+  const selfOf = (h: House) => h.members.find((m) => m.mobile === mobileOf.get(h.owner_id)) ?? h.members[0];
+  const photos = await photoLinks((houses ?? []).map(selfOf).filter(Boolean)); // only the photos shown below
 
   return (
     <>
       <PageHeader title="Registration requests"
         subtitle="Approve only after the whole family is added. Check the photo and house. Call them if unsure."
-        action={<Link href="/admin/invites" className="btn-primary btn-sm shrink-0"><KeyRound className="size-4" /> Invite</Link>} />
+        action={<Link prefetch={false} href="/admin/invites" className="btn-primary btn-sm shrink-0"><KeyRound className="size-4" /> Invite</Link>} />
       {!pending?.length ? (
         <p className="card text-sm text-slate-500">No one is waiting for approval. 🎉</p>
       ) : (
         <ul className="stagger space-y-4">
           {pending.map((p) => {
             const h = houseOf.get(p.id);
-            const self = h?.members.find((m) => m.mobile === p.mobile) ?? h?.members[0];
+            const self = h ? selfOf(h) : undefined;
             return (
               <li key={p.id} className="card">
                 {self ? (
@@ -74,7 +74,7 @@ export default async function Requests() {
                 {h && (
                   <div className="mt-3 space-y-3">
                     <SizeChangedNote first={h.family_size_first} now={h.family_size} />
-                    <FaceTwinsNotice twins={twinsOf.get(h.id) ?? []} />
+                    <FaceTwinsCheck householdId={h.id} />
                   </div>
                 )}
                 <div className="mt-4">

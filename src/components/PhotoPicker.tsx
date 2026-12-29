@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, ImagePlus, Loader2, RotateCcw } from "lucide-react";
-import { canvasToFile, cropAroundFace, faceVector, fileToCanvas, findFaces, sharpness } from "./face";
+import { canvasToFile, cropAroundFace, faceVector, fileToCanvas, findFaces, loadPrintModels, sharpness } from "./face";
 import { FaceCamera } from "./FaceCamera";
 
 /**
@@ -11,6 +11,7 @@ import { FaceCamera } from "./FaceCamera";
  */
 const BLUR_LIMIT = 15; // tested: sharp photos 150-900; only very blurry photos fall below this
 const DARK_LIMIT = 30;
+const PRINT_WAIT = 4000; // slow internet: don't hold the person up longer than this for the look-alike check
 
 type Props = {
   name: "photo_file";
@@ -24,6 +25,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const needRef = useRef<HTMLInputElement>(null);
   const vecRef = useRef<HTMLInputElement>(null);
+  const printTurn = useRef(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
@@ -36,6 +38,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
   }, [required, has]);
 
   const reject = useCallback((msg: string) => {
+    printTurn.current++;
     if (fileRef.current) fileRef.current.value = "";
     if (vecRef.current) vecRef.current.value = "";
     setPreview(null);
@@ -61,7 +64,16 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
       if (q.sharp < BLUR_LIMIT) return reject("This photo is blurry. Please take it again, holding the phone still.");
       const file = await canvasToFile(out, "face.jpg", 0.85);
       if (!file) return reject("Could not use this photo. Please try another.");
-      if (vecRef.current) { setBusy("Almost done…"); const v = await faceVector(out); vecRef.current.value = v ? JSON.stringify(v.map((n) => Math.round(n * 1e5) / 1e5)) : ""; }
+      if (vecRef.current) {
+        setBusy("Almost done…");
+        vecRef.current.value = "";
+        const turn = ++printTurn.current;
+        // the print is filled in when it is ready, even after we stop waiting (but never for an older photo)
+        const ready = faceVector(out).then((v) => {
+          if (v && vecRef.current && turn === printTurn.current) vecRef.current.value = JSON.stringify(v.map((n) => Math.round(n * 1e5) / 1e5));
+        });
+        await Promise.race([ready, new Promise((r) => setTimeout(r, PRINT_WAIT))]);
+      }
       const dt = new DataTransfer();
       dt.items.add(file);
       if (fileRef.current) fileRef.current.files = dt.files;
@@ -78,6 +90,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
     if (!file) return;
     if (!file.type.startsWith("image/")) return reject("Please choose a photo.");
     setBusy("Opening the photo…");
+    loadPrintModels().catch(() => {});
     try { await checkAndUse(await fileToCanvas(file, 1600)); } catch { setBusy(""); reject("Could not open this photo. Please try another."); }
   }
 
@@ -92,7 +105,7 @@ export function PhotoPicker({ name, label, hint, savedUrl, required }: Props) {
             : <Camera className="size-7 text-slate-400" />}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <button type="button" className="btn-secondary btn-sm" disabled={!!busy} onClick={() => { setError(""); setCamera(true); }}>
+          <button type="button" className="btn-secondary btn-sm" disabled={!!busy} onClick={() => { setError(""); setCamera(true); loadPrintModels().catch(() => {}); }}>
             <Camera className="size-4" /> {has ? "Retake selfie" : "Take selfie"}
           </button>
           <label className="btn-secondary btn-sm cursor-pointer">

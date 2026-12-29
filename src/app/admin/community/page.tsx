@@ -38,7 +38,7 @@ export default async function CommunityHub() {
       <ul className="stagger grid gap-3 sm:grid-cols-2">
         {items.map(({ href, icon: Icon, title, note, alert }) => (
           <li key={href}>
-            <Link href={href} className={`card flex items-center gap-4 hover:border-brand-600 ${alert ? "border-accent-200 bg-accent-50" : ""}`}>
+            <Link prefetch={false} href={href} className={`card flex items-center gap-4 hover:border-brand-600 ${alert ? "border-accent-200 bg-accent-50" : ""}`}>
               <span className={`flex size-11 items-center justify-center rounded-xl ${alert ? "bg-accent-100 text-accent-700" : "bg-brand-100 text-brand-800"}`}>
                 <Icon className="size-6" />
               </span>

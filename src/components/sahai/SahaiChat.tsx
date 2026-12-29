@@ -260,7 +260,7 @@ export function SahaiChat({ mode, name, withNav = false }: { mode: SahaiMode; na
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Sahai, your PJ Care helper"
-          className="sahai-fab relative flex size-16 items-center justify-center rounded-full bg-white/80 shadow-[0_8px_28px_rgba(61,82,32,.35)] ring-2 ring-white backdrop-blur transition active:scale-95"
+          className="sahai-fab relative flex size-16 items-center justify-center rounded-full bg-white/85 shadow-[0_8px_28px_rgba(61,82,32,.35)] ring-2 ring-white transition active:scale-95"
         >
           <SahaiMascot mood={teaser ? "hello" : "resting"} size={56} />
           <span aria-hidden className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full bg-[#d4622f] ring-2 ring-white" />

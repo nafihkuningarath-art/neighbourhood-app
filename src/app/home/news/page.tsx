@@ -18,14 +18,11 @@ export default async function News() {
     supabase.from("announcements").select("*").order("is_pinned", { ascending: false })
       .order("created_at", { ascending: false }).limit(30).returns<Announcement[]>(),
     supabase.from("events").select("*").gte("starts_at", since).order("starts_at").limit(20).returns<EventItem[]>(),
-    supabase.from("households").select("id").eq("owner_id", user.id).maybeSingle(),
+    supabase.from("households").select("id, event_rsvps(event_id, going, people)").eq("owner_id", user.id).maybeSingle(),
     supabase.rpc("event_counts"),
   ]);
-  const { data: mine } = house
-    ? await supabase.from("event_rsvps").select("event_id, going, people").eq("household_id", house.id)
-    : { data: [] as { event_id: string; going: boolean; people: number }[] };
   const links = await fileLinks(news ?? []);
-  const myAnswer = new Map((mine ?? []).map((r) => [r.event_id, r]));
+  const myAnswer = new Map((house?.event_rsvps ?? []).map((r) => [r.event_id, r]));
   type Count = { event_id: string; families: number; people: number };
   const count = new Map(((counts ?? []) as Count[]).map((c) => [c.event_id, c]));
 

@@ -43,7 +43,7 @@ export default async function Complaints({ searchParams }: PageProps<"/admin/com
       <PageHeader title="Requests & complaints" back="/admin/community" subtitle="Families get a notification when you update" />
       <nav className="mb-4 flex gap-2 overflow-x-auto pb-1">
         {tabs.map((t) => (
-          <Link key={t.key} href={`/admin/community/complaints?show=${t.key}`}
+          <Link prefetch={false} key={t.key} href={`/admin/community/complaints?show=${t.key}`}
             className={`badge whitespace-nowrap px-3 py-1.5 text-sm ${filter === t.key ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-700"}`}>
             {t.label}
           </Link>
@@ -66,7 +66,7 @@ export default async function Complaints({ searchParams }: PageProps<"/admin/com
                 {c.description && <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{c.description}</p>}
                 <FileGallery files={c.files} links={links} />
                 <p className="mt-2 text-sm text-slate-600">
-                  {h ? <Link href={`/admin/households/${h.id}`} className="font-semibold text-brand-700">{h.house_name} ({h.family_code ?? h.house_number})</Link> : "—"}
+                  {h ? <Link prefetch={false} href={`/admin/households/${h.id}`} className="font-semibold text-brand-700">{h.house_name} ({h.family_code ?? h.house_number})</Link> : "—"}
                   {owner && <> · {owner.full_name} · {showMobile(owner.mobile)}</>}
                 </p>
                 <p className="text-xs text-slate-500">Sent {showDateTime(c.created_at)}</p>

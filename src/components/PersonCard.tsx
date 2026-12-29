@@ -13,7 +13,7 @@ export function PersonCard({ m, photoUrl, children }: {
       {photoUrl ? (
         <a href={photoUrl} target="_blank" rel="noopener noreferrer" className="shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photoUrl} alt={m.full_name} className="h-20 w-16 rounded-2xl object-cover ring-1 ring-slate-200" />
+          <img src={photoUrl} alt={m.full_name} loading="lazy" decoding="async" className="h-20 w-16 rounded-2xl object-cover ring-1 ring-slate-200" />
         </a>
       ) : (
         <span aria-hidden className="flex h-20 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-300 ring-1 ring-slate-200"><UserRound className="size-9" /></span>

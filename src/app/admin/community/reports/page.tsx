@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
+import { fetchAll } from "@/lib/fetch-all";
 import { ageFrom } from "@/lib/format";
-import { BLOOD_GROUPS, STATUS_LABEL, type ComplaintStatus } from "@/lib/types";
+import { BLOOD_GROUPS, STATUS_LABEL, type ComplaintStatus, type Member } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 
 export const metadata: Metadata = { title: "Reports" };
@@ -44,12 +45,12 @@ function tally<T>(rows: T[], key: (r: T) => string | null | undefined) {
 
 export default async function Reports() {
   const { supabase } = await requireAdmin();
-  const [{ data: members }, { data: houses }, { data: complaints }] = await Promise.all([
-    supabase.from("members").select("date_of_birth, gender, blood_group, is_volunteer").limit(10000),
-    supabase.from("households").select("local_area, members(count)").limit(5000),
-    supabase.from("complaints").select("category, status").limit(5000),
+  type P = Pick<Member, "date_of_birth" | "gender" | "blood_group" | "is_volunteer">;
+  const [people, houses, complaints] = await Promise.all([
+    fetchAll<P>((a, b) => supabase.from("members").select("date_of_birth, gender, blood_group, is_volunteer").order("id").range(a, b)),
+    fetchAll<{ local_area: string | null; members: { count: number }[] }>((a, b) => supabase.from("households").select("local_area, members(count)").order("id").range(a, b)),
+    fetchAll<{ category: string; status: string }>((a, b) => supabase.from("complaints").select("category, status").order("id").range(a, b)),
   ]);
-  const people = members ?? [];
 
   const ageBands: [string, number, number][] = [
     ["0–5", 0, 5], ["6–17", 6, 17], ["18–29", 18, 29], ["30–44", 30, 44], ["45–59", 45, 59], ["60–74", 60, 74], ["75+", 75, 200],

@@ -7,7 +7,7 @@ export function PageHeader({ title, back, subtitle, action }: {
   return (
     <header className="mb-5 flex items-start gap-3">
       {back && (
-        <Link href={back} className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-slate-700 ring-1 ring-slate-200 transition hover:-translate-x-0.5 hover:bg-slate-50 active:scale-90" aria-label="Back">
+        <Link prefetch={false} href={back} className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-slate-700 ring-1 ring-slate-200 transition hover:-translate-x-0.5 hover:bg-slate-50 active:scale-90" aria-label="Back">
           <ChevronLeft className="size-5" />
         </Link>
       )}

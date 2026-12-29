@@ -11,7 +11,7 @@ export async function RecoveryReminder({ userId }: { userId: string }) {
   const confirm = list.length > 0 && emailForAll() && !list.some((r) => r.confirmed);
   if (list.length > 0 && !confirm) return null;
   return (
-    <Link href="/home/account#recovery" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
+    <Link prefetch={false} href="/home/account#recovery" className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700">
         <MailPlus className="size-5" />
       </span>

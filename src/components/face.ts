@@ -121,11 +121,20 @@ export function canvasToFile(c: HTMLCanvasElement, name: string, quality = 0.85)
  * A private "face print" (128 numbers, not a picture) so the committee can be warned if the same person
  * is registered twice. Loads ~6.5 MB once; if anything fails the photo still works (returns null).
  */
+let printModels: Promise<void> | null = null;
+
+/** Starts downloading the face-print files early (when the person opens the camera), so there is less to wait for later */
+export function loadPrintModels(): Promise<void> {
+  printModels ??= loadFaceApi().then(async (f) => {
+    await Promise.all([f.nets.faceLandmark68TinyNet.loadFromUri("/models"), f.nets.faceRecognitionNet.loadFromUri("/models")]);
+  }).catch((e) => { printModels = null; throw e; });
+  return printModels;
+}
+
 export async function faceVector(face: HTMLCanvasElement): Promise<number[] | null> {
   try {
     const f = await loadFaceApi();
-    if (!f.nets.faceLandmark68TinyNet.isLoaded) await f.nets.faceLandmark68TinyNet.loadFromUri("/models");
-    if (!f.nets.faceRecognitionNet.isLoaded) await f.nets.faceRecognitionNet.loadFromUri("/models");
+    await loadPrintModels();
     const r = await f.detectSingleFace(face, new f.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.3 })).withFaceLandmarks(true).withFaceDescriptor();
     if (!r || r.descriptor.length !== 128) return null;
     return Array.from(r.descriptor);

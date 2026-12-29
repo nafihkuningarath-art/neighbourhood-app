@@ -19,12 +19,12 @@ export default async function Settings() {
           <p className="mb-4 text-sm text-slate-600">
             Every family gets its own code. It works once, only for their mobile number, and stops working after 1–7 days.
           </p>
-          <Link href="/admin/invites" className="btn-primary w-full sm:w-auto"><KeyRound className="size-5" /> Invite a family</Link>
+          <Link prefetch={false} href="/admin/invites" className="btn-primary w-full sm:w-auto"><KeyRound className="size-5" /> Invite a family</Link>
         </section>
         <section className="card grid gap-3 sm:grid-cols-2">
-          <Link href="/home/account" className="btn-secondary"><UserCog className="size-5" /> My account &amp; password</Link>
-          <Link href="/admin/activity" className="btn-secondary"><History className="size-5" /> Activity log</Link>
-          <Link href="/admin/download" className="btn-secondary"><Download className="size-5" /> Download all data (Excel)</Link>
+          <Link prefetch={false} href="/home/account" className="btn-secondary"><UserCog className="size-5" /> My account &amp; password</Link>
+          <Link prefetch={false} href="/admin/activity" className="btn-secondary"><History className="size-5" /> Activity log</Link>
+          <Link prefetch={false} href="/admin/download" className="btn-secondary"><Download className="size-5" /> Download all data (Excel)</Link>
         </section>
         <section className="card text-sm text-slate-600">
           <h2 className="mb-1 font-semibold text-slate-900">Keeping data safe</h2>

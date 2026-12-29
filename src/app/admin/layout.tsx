@@ -26,10 +26,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             <span className="truncate">{APP_NAME}</span>
             <span className="badge shrink-0 bg-brand-100 text-brand-800">Admin</span>
           </span>
-          <Link href="/home" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100">
+          <Link prefetch={false} href="/home" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100">
             <Home className="size-4" /> <span className="hidden sm:inline">My family</span>
           </Link>
-          <Link href="/home/account" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100" aria-label="My account">
+          <Link prefetch={false} href="/home/account" className="flex items-center gap-1 rounded-full px-3 py-1.5 text-slate-700 transition hover:bg-slate-100" aria-label="My account">
             <UserCog className="size-4" /> <span className="hidden sm:inline">Account</span>
           </Link>
           <form action={logout}>

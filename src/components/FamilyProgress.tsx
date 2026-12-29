@@ -24,7 +24,7 @@ export function FamilyReminder({ added, total }: { added: number; total: number 
   if (total && added >= total) return null;
   const left = total ? total - added : 0;
   return (
-    <Link href={total ? "/home/members/new" : "/home/household"} className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
+    <Link prefetch={false} href={total ? "/home/members/new" : "/home/household"} className="card flex items-center gap-3 border-accent-200 bg-accent-50 hover:border-accent-500">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-100 text-accent-700"><Users className="size-5" /></span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{total ? `${left} ${left === 1 ? "member is" : "members are"} still to add` : "How many people are in your family?"}</p>

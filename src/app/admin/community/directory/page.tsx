@@ -6,6 +6,7 @@ import { ageFrom, showMobile } from "@/lib/format";
 import { BLOOD_GROUPS } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
+import { rowsToShow, ShowMore } from "@/components/ShowMore";
 import { APP_NAME } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Blood & volunteers" };
@@ -22,16 +23,17 @@ export default async function Directory({ searchParams }: PageProps<"/admin/comm
   const blood = (BLOOD_GROUPS as readonly string[]).includes(String(sp.blood)) ? String(sp.blood) : "";
   const volunteers = sp.vol === "1";
 
+  const show = rowsToShow(sp.show);
   let q = supabase.from("members")
-    .select("id, full_name, mobile, date_of_birth, blood_group, is_volunteer, volunteer_skills, households(id, house_name, family_code, owner:profiles(mobile))")
-    .order("full_name").limit(300);
+    .select("id, full_name, mobile, date_of_birth, blood_group, is_volunteer, volunteer_skills, households(id, house_name, family_code, owner:profiles(mobile))", { count: "exact" })
+    .order("full_name").limit(show);
   if (volunteers) q = q.eq("is_volunteer", true);
   else if (blood) q = q.eq("blood_group", blood);
   else q = q.not("blood_group", "is", null);
-  const { data: rows } = await q.returns<Row[]>();
+  const { data: rows, count } = await q.returns<Row[]>();
 
   const chip = (href: string, label: string, on: boolean) => (
-    <Link key={href} href={href}
+    <Link prefetch={false} key={href} href={href}
       className={`badge whitespace-nowrap px-3 py-1.5 text-sm ${on ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-700"}`}>{label}</Link>
   );
   const base = "/admin/community/directory";
@@ -45,7 +47,7 @@ export default async function Directory({ searchParams }: PageProps<"/admin/comm
         {BLOOD_GROUPS.map((b) => chip(`${base}?blood=${encodeURIComponent(b)}`, b, blood === b && !volunteers))}
         {chip(`${base}?vol=1`, "🙋 Volunteers", volunteers)}
       </nav>
-      <p className="mb-3 text-sm text-slate-500">{rows?.length ?? 0} people</p>
+      <p className="mb-3 text-sm text-slate-500">{count ?? rows?.length ?? 0} people</p>
       {!rows?.length ? (
         <p className="card text-sm text-slate-500">
           No one found. Families can add blood group and &quot;volunteer&quot; when they edit a family member.
@@ -66,7 +68,7 @@ export default async function Directory({ searchParams }: PageProps<"/admin/comm
                     </p>
                     <p className="text-xs text-slate-500">
                       {age !== null ? `${age} yrs · ` : ""}
-                      {m.households ? <Link href={`/admin/households/${m.households.id}`} className="text-brand-700">{m.households.house_name}</Link> : "—"}
+                      {m.households ? <Link prefetch={false} href={`/admin/households/${m.households.id}`} className="text-brand-700">{m.households.house_name}</Link> : "—"}
                       {m.households?.family_code ? ` (${m.households.family_code})` : ""}
                       {phone ? ` · ${showMobile(phone)}` : ""}
                     </p>
@@ -84,6 +86,7 @@ export default async function Directory({ searchParams }: PageProps<"/admin/comm
           })}
         </ul>
       )}
+      <ShowMore path={base} query={{ ...(volunteers ? { vol: "1" } : {}), ...(blood ? { blood } : {}) }} shown={show} total={count ?? 0} />
     </>
   );
 }
