@@ -30,7 +30,7 @@ export function ForgotForm() {
       <form key={key} action={reset} className="animate-rise space-y-4">
         <input type="hidden" name="mobile" value={v("mobile")} />
         <input type="hidden" name="mobile_country" value={v("mobile_country")} />
-        {sent?.ok && !done && <FormMessage state={{ ok: sent.ok }} />}
+        {sent?.ok && <FormMessage state={{ ok: sent.ok }} />}
         <div>
           <label className="label" htmlFor="code">6-digit code from the email</label>
           <input id="code" name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}"
@@ -53,7 +53,7 @@ export function ForgotForm() {
   return (
     <form key={key} action={askCode} className="space-y-4">
       <p className="text-sm text-slate-600">
-        Type your mobile number. If you added a recovery email in your account, we&apos;ll send a 6-digit code to it.
+        Type your mobile number. We&apos;ll send a 6-digit code to your recovery email and show you which email it went to.
       </p>
       <PhoneInput id="mobile" name="mobile" label="Mobile number" required autoComplete="tel-national"
         defaultCountry={v("mobile_country")} defaultValue={v("mobile")} />

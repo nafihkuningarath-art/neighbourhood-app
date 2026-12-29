@@ -1,7 +1,8 @@
 "use server";
 
+import { createHash } from "node:crypto";
 import { after } from "next/server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -82,28 +83,45 @@ export async function removeRecoveryEmail(_: FormState, fd: FormData): Promise<F
 
 /* ------------------------ Forgot password (logged out) ------------------------ */
 
-const SAME_ANSWER = "If this number has a confirmed recovery email, a 6-digit code has been sent to it. Check your inbox and spam folder.";
+const TRIES_PER_HOUR = 20; // per phone / internet connection, so nobody can try number after number
+
+async function tooManyTries() {
+  const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const key = `forgot:${createHash("sha256").update(ip).digest("hex").slice(0, 24)}`;
+  // the same hourly counter Sahai uses, with its own key
+  const { data } = await createAdminClient().rpc("sys_sahai_allow", { p_key: key, p_max: TRIES_PER_HOUR, p_mins: 60 });
+  return data === false;
+}
 
 async function accountFor(mobile: string) {
   const admin = createAdminClient();
   const { data: p } = await admin.from("profiles").select("id, full_name, status, is_active").eq("mobile", mobile).maybeSingle();
   if (!p || p.status !== "approved" || !p.is_active) return null;
   // reset codes go only to CONFIRMED recovery emails
-  const emails = (await recoveryEmails(p.id)).filter((r) => r.confirmed).map((r) => r.email);
-  return { ...p, emails };
+  const all = await recoveryEmails(p.id);
+  return { ...p, emails: all.filter((r) => r.confirmed).map((r) => r.email), unconfirmed: all.filter((r) => !r.confirmed).map((r) => r.email) };
 }
 
 export async function requestReset(_: FormState, fd: FormData): Promise<FormState> {
   if (!emailEnabled()) return { error: OFF };
   const mobile = readMobile(fd, "mobile");
   if (!mobile) return fail(fd, MOBILE_ERROR);
+  if (await tooManyTries()) return fail(fd, "Too many tries. Please wait an hour, or ask the committee admin to reset your password.");
   const acc = await accountFor(mobile);
-  if (acc?.emails.length) {
-    const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: acc.id, p_purpose: "reset", p_email: acc.emails[0] });
-    if (typeof code === "string" && /^\d{6}$/.test(code)) await Promise.all(acc.emails.map((e) => sendCodeEmail(e, code, "reset")));
+  const hidden = (list: string[]) => list.map(maskEmail).join(" and ");
+  if (!acc?.emails.length) {
+    if (acc?.unconfirmed.length)
+      return fail(fd, `No code was sent. Your saved email ${hidden(acc.unconfirmed)} is not confirmed yet. Please ask the committee admin to reset your password.`);
+    return fail(fd, "No code was sent. We could not find a recovery email for this number. Please check the number, or ask the committee admin to reset your password.");
   }
-  // Same answer every time, so nobody can find out which numbers are registered
-  return { ok: SAME_ANSWER, values: { mobile: String(fd.get("mobile") ?? ""), mobile_country: String(fd.get("mobile_country") ?? ""), step: "code", __t: String(Date.now()) } };
+  const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: acc.id, p_purpose: "reset", p_email: acc.emails[0] });
+  if (code === "rate_limited") return fail(fd, `Codes were already sent to ${hidden(acc.emails)} 3 times. Please check your inbox and spam folder, or try again after an hour.`);
+  if (typeof code !== "string" || !/^\d{6}$/.test(code)) return fail(fd, "Something went wrong. Please try again.");
+  const results = await Promise.all(acc.emails.map((e) => sendCodeEmail(e, code, "reset")));
+  const sentTo = acc.emails.filter((_e, i) => results[i]);
+  if (!sentTo.length) return fail(fd, `We could not send the email to ${hidden(acc.emails)} right now. Please try again later, or ask the committee admin to reset your password.`);
+  // The person sees (partly hidden) which email got the code
+  return { ok: `We sent a 6-digit code to ${hidden(sentTo)}. Please check the inbox and spam folder. It works for 10 minutes.`, values: { mobile: String(fd.get("mobile") ?? ""), mobile_country: String(fd.get("mobile_country") ?? ""), step: "code", __t: String(Date.now()) } };
 }
 
 export async function resetWithCode(_: FormState, fd: FormData): Promise<FormState> {

@@ -44,7 +44,7 @@ FEATURES FOR RESIDENTS (after approval). The bottom bar has: Home, Family, News,
 - Account (/home/account): change name (the name changes everywhere), change password, add or change the recovery email (needed to reset a forgotten password by email), turn notifications on or off, install the app.
 - Install on the phone: open the website in Chrome (Android) or Safari (iPhone), then choose "Add to Home screen" / "Install app".
 - The app logs out automatically after a period of no use, to keep details safe. Just log in again.
-FORGOT PASSWORD: on the login page tap "Forgot password". If a recovery email was added, a 6-digit code is emailed to it. Otherwise ask a committee admin to reset the password; they will give a temporary password to change. Never share a password or the code with anyone, not even with Sahai.
+FORGOT PASSWORD: on the login page tap "Forgot password". If a confirmed recovery email is saved, a 6-digit code is emailed to it, and the page shows which email it went to (partly hidden). Otherwise ask a committee admin to reset the password; they will give a temporary password to change. Never share a password or the code with anyone, not even with Sahai.
 CHANGING DETAILS: names are exactly as on the passport. A person's name can be corrected in Family (edit). If something cannot be changed (for example the PJ code), ask an admin.
 `;
 
