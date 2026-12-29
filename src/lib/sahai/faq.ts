@@ -38,7 +38,7 @@ const rules: Rule[] = [
   {
     re: /regist|sign ?up|join|new account|create account|how.*start/,
     text: () =>
-      "1. Open the **Register** page.\n2. Type your first and last name exactly as on your passport, your mobile number, a recovery email and a password.\n3. Enter the invite code from the committee.\n4. Add your house details and family size, then take a clear selfie.\n5. Wait for admin approval. Meanwhile add all your family members.",
+      "1. Open the **Register** page.\n2. Type your first and last name exactly as on your passport, your mobile number, a recovery email (tap **Send code** and type the 6-digit code from your inbox) and a password.\n3. Enter the invite code from the committee.\n4. Add your house details and family size, then take a clear selfie.\n5. Wait for admin approval. Meanwhile add all your family members.",
     links: () => [["/register", "Register now"]],
   },
   {

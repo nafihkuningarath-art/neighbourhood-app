@@ -1,14 +1,14 @@
 "use server";
 
-import { createHash } from "node:crypto";
 import { after } from "next/server";
-import { cookies, headers } from "next/headers";
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireAccount } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   addRecoveryEmail, emailEnabled, emailForAll, maskEmail, MAX_RECOVERY_EMAILS, readEmail, recoveryEmails, sendCodeEmail, VERIFY_COOKIE,
 } from "@/lib/email";
+import { callerIp, underLimit } from "@/lib/limit";
 import { alertOwner } from "@/lib/owner";
 import { checkPassword, fail, MOBILE_ERROR, readMobile } from "@/lib/validate";
 import type { FormState } from "@/lib/types";
@@ -85,14 +85,6 @@ export async function removeRecoveryEmail(_: FormState, fd: FormData): Promise<F
 
 const TRIES_PER_HOUR = 20; // per phone / internet connection, so nobody can try number after number
 
-async function tooManyTries() {
-  const ip = ((await headers()).get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  const key = `forgot:${createHash("sha256").update(ip).digest("hex").slice(0, 24)}`;
-  // the same hourly counter Sahai uses, with its own key
-  const { data } = await createAdminClient().rpc("sys_sahai_allow", { p_key: key, p_max: TRIES_PER_HOUR, p_mins: 60 });
-  return data === false;
-}
-
 async function accountFor(mobile: string) {
   const admin = createAdminClient();
   const { data: p } = await admin.from("profiles").select("id, full_name, status, is_active").eq("mobile", mobile).maybeSingle();
@@ -106,7 +98,7 @@ export async function requestReset(_: FormState, fd: FormData): Promise<FormStat
   if (!emailEnabled()) return { error: OFF };
   const mobile = readMobile(fd, "mobile");
   if (!mobile) return fail(fd, MOBILE_ERROR);
-  if (await tooManyTries()) return fail(fd, "Too many tries. Please wait an hour, or ask the committee admin to reset your password.");
+  if (!(await underLimit("forgot", await callerIp(), TRIES_PER_HOUR))) return fail(fd, "Too many tries. Please wait an hour, or ask the committee admin to reset your password.");
   const acc = await accountFor(mobile);
   const hidden = (list: string[]) => list.map(maskEmail).join(" and ");
   if (!acc?.emails.length) {

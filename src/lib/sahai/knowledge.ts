@@ -15,7 +15,7 @@ const REGISTER = `
 HOW TO REGISTER (new person):
 1. Open the app and tap Register.
 2. Step 1: type first name and last name exactly as on the passport / registered name (letters only, no nicknames). Every full name can be registered only once.
-3. Next: mobile number, a recovery email (Gmail), a password typed twice, and the invite code. The invite code comes from the committee (an admin gives it, or a shared code announced for a limited time).
+3. Next: mobile number, a recovery email (Gmail) which must be confirmed: tap "Send code", open the inbox and type the 6-digit code, then a password typed twice, and the invite code. The invite code comes from the committee (an admin gives it, or a shared code announced for a limited time).
 4. Add the house: house name, area (ward), and how many people live in the family (family size).
 5. Take a selfie: fit the face inside the oval until it turns green. Only the person who registers must add a photo. Gallery photos are also checked for a clear face.
 6. Accept the privacy consent and finish.

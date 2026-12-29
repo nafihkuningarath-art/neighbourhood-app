@@ -1,19 +1,27 @@
 import "server-only";
+import nodemailer from "nodemailer";
 import { APP_NAME } from "./config";
 import { createAdminClient } from "./supabase/admin";
 
-/** Email is switched on only when a Resend key and a "from" address are set (free plan is enough) */
+/** Emails go out from the committee's own Gmail when these two are set in Vercel (free, reaches everyone) */
+function gmail() {
+  const user = process.env.GMAIL_USER?.trim();
+  const pass = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, ""); // Google shows it with spaces
+  return user && pass ? { user, pass } : null;
+}
+
+/** Email is switched on when Gmail, or a Resend key and a "from" address, are set */
 export function emailEnabled() {
-  return !!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM;
+  return !!gmail() || (!!process.env.RESEND_API_KEY && !!process.env.EMAIL_FROM);
 }
 
 /**
- * Email codes can reach EVERY resident only after our own domain is verified in Resend.
+ * Email codes can reach EVERY resident only from Gmail, or after our own domain is verified in Resend.
  * With the test sender (onboarding@resend.dev) Resend only delivers to the account owner,
- * so the "email required at registration" step stays off until EMAIL_FROM uses our domain.
+ * so confirming the email at registration stays off until one of the two is ready.
  */
 export function emailForAll() {
-  return emailEnabled() && !/@resend\.dev>?\s*$/i.test(process.env.EMAIL_FROM ?? "");
+  return !!gmail() || emailEnabled() && !/@resend\.dev>?\s*$/i.test(process.env.EMAIL_FROM ?? "");
 }
 
 /** Remembers (on this phone only, for 15 minutes) which email the code was sent to at registration */
@@ -41,6 +49,23 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
       <p style="margin:0;font-size:13px;color:#6B6356">It works for 10 minutes, only once. Never share this code with anyone —
       the committee will never ask for it. If you didn't ask for this, ignore this email.</p>
     </div>`;
+  const subject = `${code} is your ${APP_NAME} code`;
+  const plain = `${title}\n\n${line}\n\n${code}\n\nIt works for 10 minutes, only once. Never share this code.`;
+  const account = gmail();
+  if (account) {
+    try {
+      const port = Number(process.env.SMTP_PORT ?? 465);
+      const mail = nodemailer.createTransport({
+        host: process.env.SMTP_HOST ?? "smtp.gmail.com", port, secure: port === 465, auth: account,
+        connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
+      });
+      await mail.sendMail({ from: { name: APP_NAME, address: account.user }, to, subject, html, text: plain });
+      return true;
+    } catch (e) {
+      console.error("[email]", e instanceof Error ? e.message : "gmail failed");
+      return false;
+    }
+  }
   try {
     const res = await fetch(process.env.RESEND_API_URL ?? "https://api.resend.com/emails", {
       method: "POST",
@@ -48,9 +73,9 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
       body: JSON.stringify({
         from: process.env.EMAIL_FROM,
         to: [to],
-        subject: `${code} is your ${APP_NAME} code`,
+        subject,
         html,
-        text: `${title}\n\n${line}\n\n${code}\n\nIt works for 10 minutes, only once. Never share this code.`,
+        text: plain,
       }),
     });
     if (!res.ok) console.error("[email]", res.status, await res.text());

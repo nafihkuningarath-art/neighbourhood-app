@@ -1,13 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { homeFor, requireAccount } from "@/lib/auth";
 import { readRegistrationDetails, saveRegistrationDetails } from "@/lib/registration";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { addRecoveryEmail, emailForAll, readEmail, sendCodeEmail, VERIFY_COOKIE } from "@/lib/email";
+import { addRecoveryEmail, emailForAll, readEmail } from "@/lib/email";
+import { forgetConfirmed, isConfirmed } from "@/lib/register-email";
 import { APP_NAME } from "@/lib/config";
 import { syncMemberNames } from "@/lib/name-sync";
 import { checkPassword, mobileToLoginEmail, nameTakenMessage, nameTakenText, readMobile, readName, MOBILE_ERROR, text, fail } from "@/lib/validate";
@@ -48,6 +48,8 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
   if (!mobile) return failAt(fd, MOBILE_ERROR, 0);
   const email = readEmail(fd.get("email"));
   if (!email) return failAt(fd, "Please enter your correct Gmail / email address (it is used to reset your password).", 0);
+  const confirmFirst = emailForAll();
+  if (confirmFirst && !(await isConfirmed(email))) return failAt(fd, "Please confirm your email first: tap Send code and type the 6-digit code from your inbox.", 0);
   const pwError = checkPassword(password);
   if (pwError) return failAt(fd, pwError, 0);
   if (password !== confirm) return failAt(fd, "The two passwords don't match.", 0);
@@ -76,14 +78,10 @@ export async function register(_: FormState, fd: FormData): Promise<FormState> {
 
   const saved = await saveRegistrationDetails(data.user.id, mobile, details.data);
 
-  // Save the recovery email now. Once email codes reach everyone (our own domain), a 6-digit code is
-  // also sent so they can confirm it on the next screen (only confirmed emails get reset codes).
-  await addRecoveryEmail(data.user.id, email, false);
-  if (emailForAll()) {
-    const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: data.user.id, p_purpose: "verify", p_email: email });
-    if (typeof code === "string" && /^\d{6}$/.test(code) && (await sendCodeEmail(email, code, "verify")))
-      (await cookies()).set(VERIFY_COOKIE, email, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 15 * 60, path: "/" });
-  }
+  // Save the recovery email. It was already confirmed with a code in the first step
+  // (not confirmed only while email sending is not set up yet).
+  await addRecoveryEmail(data.user.id, email, confirmFirst);
+  if (confirmFirst) await forgetConfirmed();
   redirect("error" in saved ? "/pending?retry=1" : "/pending");
 }
 
