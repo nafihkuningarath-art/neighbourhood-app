@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { removeHouseFiles, removePhotoFile } from "@/lib/people-files";
 import { sendPush } from "@/lib/push";
 import { alertOwner, isOwner } from "@/lib/owner";
+import { addRecoveryEmail, MAX_RECOVERY_EMAILS, readEmail, recoveryEmails } from "@/lib/email";
 import { text, UUID_RE, fail } from "@/lib/validate";
 import type { FormState } from "@/lib/types";
 import { APP_NAME } from "@/lib/config";
@@ -107,6 +108,37 @@ export async function resetPassword(_: FormState, fd: FormData): Promise<FormSta
   const who = await nameOf(id);
   after(() => alertOwner("🔑 Password reset", `${who}'s password was reset by ${profile.full_name}`));
   return { ok: `New password: ${password}` };
+}
+
+/** The admin checked the recovery email with the person: saves it (corrected if needed) as confirmed, so "Forgot password" works */
+export async function fixRecoveryEmail(_: FormState, fd: FormData): Promise<FormState> {
+  const { user, profile } = await requireAdmin();
+  const id = target(fd);
+  if (!id) return fail(fd, "User not found.");
+  if (id === user.id) return fail(fd, "Use My family → Account for your own recovery email.");
+  if ((await isOwner(id)) || (await isAdminAccount(id))) return fail(fd, "This account can't be changed.");
+  const email = readEmail(fd.get("email"));
+  if (!email) return fail(fd, "Please enter a correct email address.");
+
+  const list = await recoveryEmails(id);
+  const old = list.find((r) => r.email === readEmail(fd.get("old")));
+  if (fd.get("old") && !old) return fail(fd, "This email was changed just now. Please open this page again.");
+  const drop = (e: string) => createAdminClient().rpc("sys_recovery_email_drop", { p_user: id, p_email: e });
+  const replacing = !!old && old.email !== email;
+  const full = replacing && list.length >= MAX_RECOVERY_EMAILS; // no free place: the old one has to go first
+  if (full) await drop(old.email);
+  const saved = await addRecoveryEmail(id, email, true);
+  if (saved !== "ok" && saved !== "exists") {
+    if (full) await addRecoveryEmail(id, old.email, old.confirmed);
+    return fail(fd, "Could not save the email. Please try again.");
+  }
+  if (replacing && !full) await drop(old.email);
+
+  await createAdminClient().from("audit_logs").insert({ actor_id: user.id, action: "fix_recovery_email", table_name: "profiles", record_id: id });
+  const who = await nameOf(id);
+  after(() => alertOwner("✉️ Recovery email", `${who}'s recovery email was ${replacing || !old ? "changed" : "confirmed"} by ${profile.full_name}`));
+  refresh();
+  return { ok: "Saved" };
 }
 
 export async function deleteAccount(_: FormState, fd: FormData): Promise<FormState> {

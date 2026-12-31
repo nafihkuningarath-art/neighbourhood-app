@@ -9,6 +9,8 @@ import type { Profile } from "@/lib/types";
 import { deleteAccount, rejectUser, resetPassword, setActive } from "@/app/actions/admin";
 import { ActionButton, ConfirmDelete } from "@/components/ActionButton";
 import { ApproveControl } from "@/components/ApproveControl";
+import { AdminRecoveryEmail } from "@/components/AdminRecoveryEmail";
+import { recoveryEmails } from "@/lib/email";
 import { isOwner } from "@/lib/owner";
 import { PageHeader, StatusBadge } from "@/components/PageHeader";
 import { FaceTwinsCheck, SizeChangedNote } from "@/components/AdminFlags";
@@ -21,10 +23,11 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
   const { supabase, user } = await requireAdmin();
-  const [{ data: p }, { data: house }, viewerIsOwner] = await Promise.all([
+  const [{ data: p }, { data: house }, viewerIsOwner, emails] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>(),
     supabase.from("households").select("id, house_name, house_number, family_size, family_size_first, members(count)").eq("owner_id", id).maybeSingle(),
     isOwner(user.id),
+    recoveryEmails(id),
   ]);
   if (!p) notFound();
   const addedCount = house?.members[0]?.count ?? 0;
@@ -87,6 +90,8 @@ export default async function Resident({ params }: PageProps<"/admin/residents/[
                   : <ActionButton action={setActive} fields={{ ...f, active: "true" }} label="Turn account on" />)}
               </div>
             </section>
+
+            <AdminRecoveryEmail userId={p.id} firstName={p.full_name.split(" ")[0]} emails={emails} />
 
             <section className="card space-y-3">
               <h2 className="flex items-center gap-2 font-semibold"><KeyRound className="size-5 text-brand-700" /> Forgot password?</h2>

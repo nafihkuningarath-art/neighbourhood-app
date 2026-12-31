@@ -37,7 +37,7 @@ export function RecoveryEmailCard({ emails, codesOn, max = 2, sentTo, heading = 
     <section className="card">
       <h2 className="mb-1 flex items-center gap-2 font-semibold"><Mail className="size-5 text-brand-700" /> {heading}</h2>
       <p className="mb-3 text-sm text-slate-600">
-        If you forget your password, a 6-digit code is sent to your confirmed recovery email. Only you can see these.
+        If you forget your password, a 6-digit code is sent to your confirmed recovery email. Only you and the committee admins can see these.
       </p>
 
       {emails.length > 0 && (

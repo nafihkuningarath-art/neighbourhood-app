@@ -16,7 +16,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 import { ChangePasscodeForm, ExportPasswordForm, SetupForm, SharedCodeForm, UnlockForm } from "@/components/owner/OwnerForms";
 import { getSharedCode } from "@/lib/shared-code";
 
-const WATCH = ["export_data", "set_role_admin", "set_role_resident", "delete_account", "reset_password",
+const WATCH = ["export_data", "set_role_admin", "set_role_resident", "delete_account", "reset_password", "fix_recovery_email",
   "deactivate_user", "activate_user", "approve_user", "reject_user", "create_invite"];
 const DANGER = new Set(["export_data", "set_role_admin", "set_role_resident", "delete_account", "reset_password"]);
 

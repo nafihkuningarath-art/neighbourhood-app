@@ -27,6 +27,7 @@ const LABELS: Record<string, string> = {
   set_role_resident: "Removed admin rights",
   update_invite_code: "Changed the neighbourhood code",
   reset_password: "Reset a password",
+  fix_recovery_email: "Fixed a recovery email",
   delete_account: "Deleted an account",
   view_household: "Viewed a house's details",
   export_data: "Downloaded all data",

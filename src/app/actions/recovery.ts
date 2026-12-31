@@ -103,7 +103,7 @@ export async function requestReset(_: FormState, fd: FormData): Promise<FormStat
   const hidden = (list: string[]) => list.map(maskEmail).join(" and ");
   if (!acc?.emails.length) {
     if (acc?.unconfirmed.length)
-      return fail(fd, `No code was sent. Your saved email ${hidden(acc.unconfirmed)} is not confirmed yet. Please ask the committee admin to reset your password.`);
+      return fail(fd, `No code was sent. Your saved email ${hidden(acc.unconfirmed)} is not confirmed yet. Please ask the committee admin to confirm it, or to reset your password.`);
     return fail(fd, "No code was sent. We could not find a recovery email for this number. Please check the number, or ask the committee admin to reset your password.");
   }
   const { data: code } = await createAdminClient().rpc("sys_email_code_create", { p_user: acc.id, p_purpose: "reset", p_email: acc.emails[0] });
