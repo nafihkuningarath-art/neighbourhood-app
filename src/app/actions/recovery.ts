@@ -89,9 +89,12 @@ async function accountFor(mobile: string) {
   const admin = createAdminClient();
   const { data: p } = await admin.from("profiles").select("id, full_name, status, is_active").eq("mobile", mobile).maybeSingle();
   if (!p || p.status !== "approved" || !p.is_active) return null;
-  // reset codes go only to CONFIRMED recovery emails
+  // Reset codes go to CONFIRMED recovery emails. People who registered before emails were confirmed have none,
+  // so their code goes to the email they saved at registration.
   const all = await recoveryEmails(p.id);
-  return { ...p, emails: all.filter((r) => r.confirmed).map((r) => r.email), unconfirmed: all.filter((r) => !r.confirmed).map((r) => r.email) };
+  const confirmed = all.filter((r) => r.confirmed).map((r) => r.email);
+  const unconfirmed = all.filter((r) => !r.confirmed).map((r) => r.email);
+  return { ...p, emails: confirmed.length || !emailForAll() ? confirmed : unconfirmed, unconfirmed };
 }
 
 export async function requestReset(_: FormState, fd: FormData): Promise<FormState> {
@@ -130,13 +133,15 @@ export async function resetWithCode(_: FormState, fd: FormData): Promise<FormSta
   if (!acc) return { error: "Wrong or expired code.", values: keep };
   const admin = createAdminClient();
   const { data } = await admin.rpc("sys_email_code_check", { p_user: acc.id, p_purpose: "reset", p_code: String(fd.get("code") ?? "") });
-  const status = ((data ?? {}) as { status?: string }).status;
+  const { status, email } = (data ?? {}) as { status?: string; email?: string };
   if (status !== "ok") {
     if (status === "locked") after(() => alertOwner("⚠️ Password reset blocked", `5 wrong email codes for ${acc.full_name}`));
     return { error: status === "locked" ? "Too many wrong tries. Please ask for a new code." : "Wrong or expired code.", values: keep };
   }
   const { error } = await admin.auth.admin.updateUserById(acc.id, { password });
   if (error) return { error: "Could not change the password. Please try again.", values: keep };
+  // The code came from this inbox, so the email is now confirmed (only sure when it went to one email)
+  if (email && acc.emails.length === 1 && acc.unconfirmed.includes(email)) await addRecoveryEmail(acc.id, email, true);
   await admin.from("audit_logs").insert({ actor_id: acc.id, action: "reset_password_email", table_name: "profiles", record_id: acc.id });
   return { ok: "done" };
 }
