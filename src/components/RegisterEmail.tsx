@@ -77,7 +77,8 @@ export function RegisterEmail({ mustConfirm }: { mustConfirm: boolean }) {
       {mustConfirm && waitingCode && (
         <div className="mt-3 rounded-2xl border border-white/80 bg-white/60 p-4">
           <label className="label" htmlFor="email_code">6-digit code</label>
-          <p className="mb-3 text-sm text-slate-600">We sent it to <b className="break-all">{sentTo}</b>. Open your email and type the code here. Check the spam folder too.</p>
+          <p className="mb-3 text-sm text-slate-600">We sent it to <b className="break-all">{sentTo}</b>. Open your email and type the code here.</p>
+          <p className="mb-3 rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-700">Not in your inbox? Open the Spam folder. If it is there, tap &ldquo;Not spam&rdquo;.</p>
           <input id="email_code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} disabled={!!busy}
             className="input text-center font-mono text-2xl tracking-[0.5em]" placeholder="••••••"
             onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setError(""); if (v.length === 6) void check(v); }} />

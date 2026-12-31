@@ -59,7 +59,19 @@ export async function sendCodeEmail(to: string, code: string, purpose: "verify" 
         host: process.env.SMTP_HOST ?? "smtp.gmail.com", port, secure: port === 465, auth: account,
         connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 12000,
       });
-      await mail.sendMail({ from: { name: APP_NAME, address: account.user }, to, subject, html, text: plain });
+      // Plain and short on purpose: from a normal Gmail address, a designed "confirm your email" message
+      // looks like a fake one, and Google puts it in the spam folder.
+      await mail.sendMail({
+        from: { name: APP_NAME, address: account.user }, to,
+        subject: purpose === "verify" ? `Your ${APP_NAME} registration` : `Your ${APP_NAME} login`,
+        text: [
+          "Hello,", "",
+          `Your ${APP_NAME} code is ${code}`, "",
+          `Type it on the ${purpose === "verify" ? "page where you added this email" : "Forgot password page"} within 10 minutes. Please keep it to yourself.`, "",
+          "If you did not ask for this, you can ignore this email.", "",
+          "Thank you,", APP_NAME,
+        ].join("\n"),
+      });
       return true;
     } catch (e) {
       console.error("[email]", e instanceof Error ? e.message : "gmail failed");

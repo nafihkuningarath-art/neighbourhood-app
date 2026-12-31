@@ -113,7 +113,7 @@ export async function requestReset(_: FormState, fd: FormData): Promise<FormStat
   const sentTo = acc.emails.filter((_e, i) => results[i]);
   if (!sentTo.length) return fail(fd, `We could not send the email to ${hidden(acc.emails)} right now. Please try again later, or ask the committee admin to reset your password.`);
   // The person sees (partly hidden) which email got the code
-  return { ok: `We sent a 6-digit code to ${hidden(sentTo)}. Please check the inbox and spam folder. It works for 10 minutes.`, values: { mobile: String(fd.get("mobile") ?? ""), mobile_country: String(fd.get("mobile_country") ?? ""), step: "code", __t: String(Date.now()) } };
+  return { ok: `We sent a 6-digit code to ${hidden(sentTo)}. Not in the inbox? Open the Spam folder and tap "Not spam". It works for 10 minutes.`, values: { mobile: String(fd.get("mobile") ?? ""), mobile_country: String(fd.get("mobile_country") ?? ""), step: "code", __t: String(Date.now()) } };
 }
 
 export async function resetWithCode(_: FormState, fd: FormData): Promise<FormState> {

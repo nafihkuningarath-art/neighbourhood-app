@@ -75,7 +75,8 @@ export function RecoveryEmailCard({ emails, codesOn, max = 2, sentTo, heading = 
 
       {done ? <FormMessage state={state} /> : onCodeStep ? (
         <form key={key} action={action} className="space-y-3">
-          <p className="text-sm text-slate-600">We sent a 6-digit code to <b>{codeEmail}</b>. Check spam too.</p>
+          <p className="text-sm text-slate-600">We sent a 6-digit code to <b>{codeEmail}</b>.</p>
+          <p className="rounded-xl bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-700">Not in your inbox? Open the Spam folder. If it is there, tap &ldquo;Not spam&rdquo;.</p>
           <input type="hidden" name="op" value="confirm" />
           <input type="hidden" name="email" value={codeEmail} />
           <input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}"
